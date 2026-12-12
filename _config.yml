@@ -1,0 +1,10 @@
+# GitHub Pages publicerar allt i repot. Firebase-filer och dokumentation hör inte hemma på webben —
+# "ignore" i firebase.json gäller bara Firebase Hosting, inte Pages.
+# PRISJÄMFÖRELSE_GUIDE.md låg öppen och innehöll portalanvändarnamnet (hittat i test 2026-12-12),
+# därför utesluts numera ALLA .md-filer och planeringsmappen, inte bara de som råkade finnas då.
+exclude:
+  - "*.md"
+  - .planning
+  - database.rules.json
+  - firebase.json
+  - start_lagerapp.bat

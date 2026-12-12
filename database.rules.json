@@ -1,0 +1,105 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "allowedUsers": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('allowedUsers').child(auth.uid).exists())",
+        ".write": "auth != null && (root.child('allowedUsers').child(auth.uid).child('role').val() === 'admin')"
+      }
+    },
+    "config": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists()",
+      ".write": "auth != null && (root.child('allowedUsers').child(auth.uid).child('role').val() === 'admin')"
+    },
+    "accessRequests": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).child('role').val() === 'admin'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (auth.uid === $uid || root.child('allowedUsers').child(auth.uid).child('role').val() === 'admin')",
+        ".validate": "newData.hasChildren(['email','ts']) && newData.child('email').isString() && newData.child('email').val().length <= 120 && newData.child('email').val() === auth.token.email && newData.child('ts').isNumber() && (!newData.hasChild('name') || (newData.child('name').isString() && newData.child('name').val().length <= 80))",
+        "$annat": {
+          ".validate": "$annat === 'email' || $annat === 'name' || $annat === 'ts'"
+        }
+      }
+    },
+    "departments": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
+      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'"
+    },
+    "varmepumpar": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
+      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'"
+    },
+    "service": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
+      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'"
+    },
+    "ecNotes": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
+      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'"
+    },
+    "computerLoan": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
+      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'"
+    },
+    "faultcodes": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
+      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'"
+    },
+    "users": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists()",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && auth != null && root.child('allowedUsers').child(auth.uid).exists()",
+        ".validate": "newData.hasChildren(['viewMode']) && newData.child('viewMode').isString() && newData.child('viewMode').val().length <= 20",
+        "$falt": {
+          ".validate": "$falt === 'viewMode'"
+        }
+      }
+    },
+    "settings": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
+      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'"
+    },
+    "backups": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
+      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'"
+    },
+    "log": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).child('role').val() === 'admin'",
+      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'"
+    },
+    "anvandning": {
+      ".read": "auth != null && root.child('allowedUsers').child(auth.uid).child('role').val() === 'admin'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && (auth.uid === $uid || root.child('allowedUsers').child(auth.uid).child('role').val() === 'admin')"
+      }
+    },
+    "bilar": {
+      "$regnr": {
+        ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && (root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering' || root.child('allowedUsers').child(auth.uid).child('bil').val() === $regnr)",
+        ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && (root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering' || root.child('allowedUsers').child(auth.uid).child('bil').val() === $regnr)"
+      }
+    },
+    "inventering": {
+      "aktiv": {
+        ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists()",
+        ".write": "auth != null && (root.child('allowedUsers').child(auth.uid).child('role').val() === 'admin')"
+      },
+      "tillfallen": {
+        ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists()",
+        ".write": "auth != null && (root.child('allowedUsers').child(auth.uid).child('role').val() === 'admin')"
+      },
+      "data": {
+        "$tid": {
+          "$bil": {
+            ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && (root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering' || $bil === root.child('allowedUsers').child(auth.uid).child('bil').val() || $bil === root.child('allowedUsers').child(auth.uid).child('bil').val() + '-test')",
+            ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('inventering').child('tillfallen').child($tid).child('status').val() === 'aktiv' && (root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering' || $bil === root.child('allowedUsers').child(auth.uid).child('bil').val() || $bil === root.child('allowedUsers').child(auth.uid).child('bil').val() + '-test')"
+          }
+        }
+      }
+    }
+  }
+}
