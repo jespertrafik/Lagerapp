@@ -1,4 +1,4 @@
-<!-- v4.44 -->
+<!-- v4.45 -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Lager v4.44</title>
+  <title>Lager v4.45</title>
   <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGFnZXIiLCJzaG9ydF9uYW1lIjoiTGFnZXIiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBhMGEwYSIsInRoZW1lX2NvbG9yIjoiIzBhMGEwYSJ9">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -456,7 +456,7 @@ const firebaseConfig = {
   appId: "1:477506805829:web:a4e56c05c7972be952432c"
 };
 
-const APP_VERSION = "v4.44";
+const APP_VERSION = "v4.45";
 
 // Telegram-notiserna är borttagna 2026-12-10. Bot-token låg i klartext här och därmed på publika
 // nätet — allt i den här filen är läsbart för vem som helst. Token var redan återkallad (401).
@@ -1507,7 +1507,7 @@ function invExtraHTML(x) {
       <div class="inv-ctl">
         <div style="display:flex;gap:6px;align-items:center">
           <button class="inv-bt inv-mi" data-a="x-" data-e="${x.key}" aria-label="Minska ${invEsc(x.namn)}">−</button>
-          <input class="inv-qty" inputmode="decimal" data-e="${x.key}" value="${invNum(x.qty)}" aria-label="Antal ${invEsc(x.namn)}">
+          <input class="inv-qty" inputmode="decimal" data-e="${x.key}" value="${invEsc(invNum(x.qty))}" aria-label="Antal ${invEsc(x.namn)}">
           <button class="inv-bt inv-pl" data-a="x+" data-e="${x.key}" aria-label="Öka ${invEsc(x.namn)}">+</button>
         </div>
         <div class="inv-st">Räknad ✓</div>
@@ -1912,7 +1912,7 @@ async function resetDeptToDefault() {
   const ref = getItemsRef();
   await ref.remove();
   for (const item of defaults) {
-    const key = (item.artnr || item.name).replace(/[.#$\/\[\]]/g, "_");
+    const key = (item.artnr || item.name).replace(/[^A-Za-z0-9_\- åäöÅÄÖéÉµ°%,()+]/g, "_");
     await ref.child(key).set({ name: item.name, unit: item.unit, qty: item.qty, min: item.min, brand: item.brand, price: item.price || 0, artnr: item.artnr || "" });
   }
   showToast(`${name} återställd!`);
@@ -2097,7 +2097,7 @@ function listenToDept(dept) {
       if (defaults.length > 0) {
         const init = {};
         defaults.forEach((item) => {
-          const key = (item.artnr || item.name).replace(/[.#$/\[\]]/g, "_");
+          const key = (item.artnr || item.name).replace(/[^A-Za-z0-9_\- åäöÅÄÖéÉµ°%,()+]/g, "_");
           init[key] = { name: item.name, unit: item.unit, qty: item.qty, min: item.min, brand: item.brand, price: item.price };
         });
         ref.set(init);
@@ -2511,7 +2511,7 @@ function updateItem(key, delta) {
 }
 
 function addItem(name, unit, qty, min, brand, price) {
-  const key = name.replace(/[.#$/\[\]]/g, "_");
+  const key = name.replace(/[^A-Za-z0-9_\- åäöÅÄÖéÉµ°%,()+]/g, "_");
   const q = parseInt(qty) || 0;
   getItemsRef().child(key).set({ name, unit, qty: q, min: parseInt(min) || 0, brand: brand || "Övrigt", price: parseFloat(price) || 0 });
   writeLog({ action: "add", item: name, brand: brand || "Övrigt", delta: q, oldQty: 0, newQty: q, dept: activeDept });
@@ -2556,7 +2556,7 @@ function render() {
 
   let html = `
     <div class="user-bar">
-      <span class="user-info">👤 ${currentUser.displayName || currentUser.email}</span>
+      <span class="user-info">👤 ${invEsc(currentUser.displayName || currentUser.email)}</span>
       <div class="user-actions">
         ${isAdmin ? `<button class="small-btn" onclick="showAdmin=true;render()">👥 Användare${Object.keys(accessRequests).length ? ` <span style="background:#e74c3c;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:2px">${Object.keys(accessRequests).length}</span>` : ''}</button>` : ''}
         <button class="small-btn" onclick="showSettings=true;render()">⚙️ Byt utseende</button>
@@ -2567,7 +2567,7 @@ function render() {
     <div class="header">
       <div class="header-top">
         <div>
-          <h1>📦 Lager v4.44</h1>
+          <h1>📦 Lager v4.45</h1>
           <div class="subtitle">${totalItems} artiklar${lowItems.length > 0 && viewMode === "dashboard" ? ` • ${lowItems.length} behöver beställas` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
@@ -2614,7 +2614,7 @@ function render() {
     html += `<div class="alert-banner"><div class="alert-title">⚠ Behöver beställas</div>`;
     lowItems.forEach(k => {
       const i = items[k];
-      html += `<div class="alert-item">${i.name} — ${i.qty} ${i.unit} kvar (min: ${i.min})</div>`;
+      html += `<div class="alert-item">${invEsc(i.name)} — ${invEsc(i.qty)} ${invEsc(i.unit)} kvar (min: ${invEsc(i.min)})</div>`;
     });
     html += `</div>`;
   }
@@ -2627,7 +2627,7 @@ function render() {
     const isLow = item.min > 0 && item.qty <= item.min;
     const priceTotal = (item.qty || 0) * (item.price || 0);
     html += `
-      <div class="item-card ${isLow && viewMode === "dashboard" ? "low" : ""}" data-key="${key}" data-name="${invEsc(item.name.toLowerCase())}" data-artnr="${invEsc((item.artnr || '').toLowerCase())}" data-brand="${item.brand}">
+      <div class="item-card ${isLow && viewMode === "dashboard" ? "low" : ""}" data-key="${key}" data-name="${invEsc(item.name.toLowerCase())}" data-artnr="${invEsc((item.artnr || '').toLowerCase())}" data-brand="${invEsc(item.brand)}">
         <div class="item-top">
           <div>
             <div class="item-name">${invEsc(item.name)}</div>
@@ -2636,8 +2636,8 @@ function render() {
             ${isLow && viewMode === "dashboard" ? '<div class="item-warn">⚠ Under minsta saldo</div>' : ""}
           </div>
           <div style="text-align:right">
-            <div class="item-qty ${isLow && viewMode === "dashboard" ? "low" : "ok"}">${item.qty}</div>
-            ${isAdmin && item.min > 0 && viewMode === "dashboard" ? `<div class="item-meta">${item.unit} (min: ${item.min})</div>` : `<div class="item-meta">${item.unit}</div>`}
+            <div class="item-qty ${isLow && viewMode === "dashboard" ? "low" : "ok"}">${invEsc(item.qty)}</div>
+            ${isAdmin && item.min > 0 && viewMode === "dashboard" ? `<div class="item-meta">${invEsc(item.unit)} (min: ${invEsc(item.min)})</div>` : `<div class="item-meta">${invEsc(item.unit)}</div>`}
           </div>
         </div>
         <div class="item-controls">
@@ -2658,7 +2658,7 @@ function render() {
             <select class="item-input" id="edit_min_${key}" style="flex:1">
               ${[0,1,2,3,4,5,6,7,8,9,10].map(v => `<option value="${v}" ${item.min === v ? 'selected' : ''}>Min: ${v}</option>`).join('')}
             </select>
-            <input class="add-input" id="edit_price_${key}" type="number" placeholder="Pris/st" value="${item.price || ''}" inputmode="decimal" style="flex:1">
+            <input class="add-input" id="edit_price_${key}" type="number" placeholder="Pris/st" value="${invEsc(item.price || '')}" inputmode="decimal" style="flex:1">
           </div>
           <div style="display:flex;gap:6px">
             <button class="btn btn-accent" style="flex:1" onclick="doSaveEdit('${key}')">Spara</button>
@@ -3067,7 +3067,7 @@ function render() {
           html += `
           <div class="sa-form">
             <label>Byt namn på område</label>
-            <input class="sa-input" id="rename_area_${areaKey}" value="${(area.name||'').replace(/"/g,'&quot;')}" oninput="renameAreaName=this.value" autocomplete="off">
+            <input class="sa-input" id="rename_area_${invEsc(areaKey)}" value="${invEsc(area.name||'')}" oninput="renameAreaName=this.value" autocomplete="off">
             <div style="display:flex;gap:8px;margin-top:4px">
               <button class="btn btn-accent" style="flex:1" onclick="doRenameArea('${areaKey}')">Spara</button>
               <button class="btn btn-dim" style="flex:1" onclick="renamingArea=null;renameAreaName='';render()">Avbryt</button>
@@ -3077,10 +3077,10 @@ function render() {
           html += `
           <div class="sa-card" onclick="openArea('${areaKey}')">
             <div>
-              <div class="sa-name">📁 ${area.name}</div>
+              <div class="sa-name">📁 ${invEsc(area.name)}</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px">
-              ${isAdmin ? `<button class="sa-rename-btn" onclick="event.stopPropagation();renamingArea='${areaKey}';renameAreaName='${(area.name||'').replace(/'/g,"\\'")}';render();setTimeout(()=>{const el=document.getElementById('rename_area_${areaKey}');if(el){el.focus();el.select();}},50)">✏️</button>` : ''}
+              ${isAdmin ? `<button class="sa-rename-btn" data-k="${invEsc(areaKey)}" data-n="${invEsc(area.name||'')}" onclick="event.stopPropagation();const k=this.dataset.k;renamingArea=k;renameAreaName=this.dataset.n;render();setTimeout(()=>{const el=document.getElementById('rename_area_'+k);if(el){el.focus();el.select();}},50)">✏️</button>` : ''}
               ${(isAdmin || isServiceManager) ? `<button class="sa-delete-btn" onclick="event.stopPropagation();doDeleteArea('${areaKey}')">🗑️</button>` : ''}
               <div class="sa-arrow">›</div>
             </div>
@@ -3162,9 +3162,9 @@ function render() {
           html += `
           <div class="su-edit-form">
             <label>Adress</label>
-            <input class="sa-input" id="sue_address_${unitKey}" value="${(u.address||'').replace(/"/g,'&quot;')}" placeholder="Adress">
+            <input class="sa-input" id="sue_address_${unitKey}" value="${invEsc(u.address||'')}" placeholder="Adress">
             <label>Produkt/Modell</label>
-            <input class="sa-input" id="sue_model_${unitKey}" value="${(u.model||'').replace(/"/g,'&quot;')}" placeholder="T.ex. Daikin 9kW">
+            <input class="sa-input" id="sue_model_${unitKey}" value="${invEsc(u.model||'')}" placeholder="T.ex. Daikin 9kW">
             <label>Serienummer</label>
             <input class="sa-input" id="sue_serial_${unitKey}" value="${(u.serial||'').replace(/"/g,'&quot;')}" placeholder="Serienummer">
             <label>Tillverkningsdatum</label>
@@ -3212,7 +3212,7 @@ function render() {
         <div class="confirm-overlay">
           <div class="confirm-box">
             <h3>Ej servad?</h3>
-            <p>Markera <strong>${cu.address || 'denna adress'}</strong> som ej servad?</p>
+            <p>Markera <strong>${invEsc(cu.address || 'denna adress')}</strong> som ej servad?</p>
             <div class="confirm-btns">
               <button class="confirm-btn-ja" onclick="doEjServadYes()">Ja</button>
               <button class="confirm-btn-nej" onclick="confirmEjServad=null;render()">Nej</button>
@@ -3366,7 +3366,7 @@ function render() {
           <button class="btn btn-dim" onclick="activeBil=null;bilarSearch='';render()">← Tillbaka</button>
           ${canEditBilar ? `<button class="btn btn-green" style="margin-left:auto" onclick="openBilarEdit('${activeBil}', null)">+ Lägg till</button>` : ''}
         </div>
-        <h2 style="margin-bottom:4px">${bil ? bil.tekniker : activeBil}</h2>
+        <h2 style="margin-bottom:4px">${invEsc(bil ? bil.tekniker : activeBil)}</h2>
         <div style="font-size:13px;color:var(--text-dim);margin-bottom:12px">${activeBil} &nbsp;•&nbsp; ${artiklarEntries.length} artiklar &nbsp;•&nbsp; ${Math.round(total).toLocaleString('sv-SE')} kr</div>
         <input type="search" placeholder="Sök artikel..." value="${bilarSearch}"
           oninput="bilarSearch=this.value;render()"
@@ -3380,7 +3380,7 @@ function render() {
           </div>
           <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;margin-left:12px">
             <div style="text-align:right">
-              <div style="font-size:15px;font-weight:700;color:var(--accent)">${Number.isInteger(a.antal) ? a.antal : a.antal} st</div>
+              <div style="font-size:15px;font-weight:700;color:var(--accent)">${invEsc(a.antal)} st</div>
             </div>
             ${canEditBilar ? `<button onclick="openBilarEdit('${activeBil}','${key}')" style="background:none;border:none;font-size:18px;cursor:pointer;padding:4px;color:var(--text-dim)">✏️</button>` : ''}
           </div>
@@ -3397,19 +3397,19 @@ function render() {
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
               <div>
                 <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">Artikelnamn</div>
-                <input id="bil_edit_namn" type="text" value="${bilarEditData.namn || ''}"
+                <input id="bil_edit_namn" type="text" value="${invEsc(bilarEditData.namn || '')}"
                   oninput="bilarEditData.namn=this.value"
                   style="width:100%;padding:10px;background:var(--input-bg);border:1px solid var(--card-border);border-radius:8px;color:var(--text);font-size:14px;font-family:inherit">
               </div>
               <div>
                 <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">Artikelnummer</div>
-                <input id="bil_edit_artnr" type="text" value="${bilarEditData.artnr || ''}"
+                <input id="bil_edit_artnr" type="text" value="${invEsc(bilarEditData.artnr || '')}"
                   oninput="bilarEditData.artnr=this.value"
                   style="width:100%;padding:10px;background:var(--input-bg);border:1px solid var(--card-border);border-radius:8px;color:var(--text);font-size:14px;font-family:inherit">
               </div>
               <div>
                 <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">Antal</div>
-                <input id="bil_edit_antal" type="number" value="${bilarEditData.antal ?? ''}"
+                <input id="bil_edit_antal" type="number" value="${invEsc(bilarEditData.antal ?? '')}"
                   oninput="bilarEditData.antal=this.value"
                   style="width:100%;padding:10px;background:var(--input-bg);border:1px solid var(--card-border);border-radius:8px;color:var(--text);font-size:14px;font-family:inherit">
               </div>
@@ -3440,7 +3440,7 @@ function render() {
           if (!hits.length) return;
           anyHit = true;
           html += `<div style="margin-bottom:14px">
-            <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:6px;cursor:pointer" onclick="activeBil='${key}';bilarSearch='';render()">${bil.tekniker || key} (${key})</div>
+            <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:6px;cursor:pointer" onclick="activeBil='${key}';bilarSearch='';render()">${invEsc(bil.tekniker || key)} (${invEsc(key)})</div>
             <div style="display:flex;flex-direction:column;gap:5px">`;
           hits.forEach(([k, a]) => {
             html += `<div style="background:var(--card);border:1px solid var(--card-border);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center">
@@ -3449,7 +3449,7 @@ function render() {
                 <div style="font-size:12px;color:var(--text-dim)">${a.artnr ? 'Art: ' + invEsc(a.artnr) : ''}</div>
               </div>
               <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
-                <div style="font-size:15px;font-weight:700;color:var(--accent)">${a.antal} st</div>
+                <div style="font-size:15px;font-weight:700;color:var(--accent)">${invEsc(a.antal)} st</div>
                 ${canEditBilar ? `<button onclick="activeBil='${key}';bilarSearch='';openBilarEdit('${key}','${k}')" style="background:none;border:none;font-size:18px;cursor:pointer;padding:4px;color:var(--text-dim)">✏️</button>` : ''}
               </div>
             </div>`;
@@ -3506,8 +3506,8 @@ function render() {
     html += `<div class="modal-overlay" onclick="if(event.target===this){orderItem=null;orderQty=0;render()}">
       <div class="modal">
         <h2>🛒 Lägg till i beställning</h2>
-        <div style="font-size:15px;font-weight:700">${it ? it.name : orderItem}</div>
-        <div style="font-size:13px;color:var(--accent);margin-top:4px">Artnr: ${it ? it.artnr : orderItem}</div>
+        <div style="font-size:15px;font-weight:700">${invEsc(it ? it.name : orderItem)}</div>
+        <div style="font-size:13px;color:var(--accent);margin-top:4px">Artnr: ${invEsc(it ? it.artnr : orderItem)}</div>
         <div class="order-qty-row">
           <button class="order-qty-btn" onclick="orderQty=Math.max(0,orderQty-1);render()">−1</button>
           <span class="order-qty-val">${orderQty}</span>
@@ -3529,10 +3529,10 @@ function render() {
           ${orderCart.length === 0 ? '<div style="text-align:center;color:var(--text-dim);padding:20px">Inga artiklar tillagda</div>' :
             orderCart.map((c, i) => `<div class="cart-item">
               <div class="cart-item-info">
-                <div class="cart-item-name">${c.name}</div>
-                <div class="cart-item-meta">Artnr: ${c.artnr}</div>
+                <div class="cart-item-name">${invEsc(c.name)}</div>
+                <div class="cart-item-meta">Artnr: ${invEsc(c.artnr)}</div>
               </div>
-              <div class="cart-item-qty">${c.qty} st</div>
+              <div class="cart-item-qty">${invEsc(c.qty)} st</div>
               <button class="cart-remove-btn" onclick="removeFromCart(${i})">✕</button>
             </div>`).join('')}
         </div>
@@ -4036,7 +4036,7 @@ function openEC(i) {
     const linked = e.partLinks.map(name => {
       const found = allItems.find(i => i.name.toLowerCase() === name.toLowerCase());
       return found
-        ? `<div class="ec-popup-part">• ${found.name} — art.nr: <strong>${found.artnr || '—'}</strong> &nbsp;|&nbsp; ${found.qty} ${found.unit} i lager</div>`
+        ? `<div class="ec-popup-part">• ${invEsc(found.name)} — art.nr: <strong>${invEsc(found.artnr || '—')}</strong> &nbsp;|&nbsp; ${invEsc(found.qty)} ${invEsc(found.unit)} i lager</div>`
         : `<div class="ec-popup-part">• ${name} — ej i lager</div>`;
     });
     const extra = (e.parts || []).map(p => `<div class="ec-popup-part">• ${p}</div>`);
@@ -4075,7 +4075,7 @@ function openEC(i) {
       return `
       <div class="ec-note">
         <div class="ec-note-body">
-          <div class="ec-note-text">${n.text.replace(/</g, "&lt;")}</div>
+          <div class="ec-note-text">${invEsc(n.text)}</div>
           <div class="ec-note-meta">${n.userName} · ${new Date(n.timestamp).toLocaleDateString("sv-SE")}</div>
         </div>
         ${canAct ? `<div class="ec-note-actions">
@@ -4292,7 +4292,7 @@ function scanAddItem() {
   const qty = parseInt(document.getElementById('scanF_qty').value) || 0;
   const price = parseFloat(document.getElementById('scanF_price').value) || 0;
   if (!name) { showToast('❌ Ange artikelnamn'); return; }
-  const key = name.replace(/[.#$/\[\]]/g, "_");
+  const key = name.replace(/[^A-Za-z0-9_\- åäöÅÄÖéÉµ°%,()+]/g, "_");
   getItemsRef().child(key).set({ name, unit: 'st', qty, min: 0, brand: activeBrand !== 'Alla' ? activeBrand : 'Övrigt', price, artnr });
   writeLog({ action: 'add', item: name, brand: activeBrand !== 'Alla' ? activeBrand : 'Övrigt', delta: qty, oldQty: 0, newQty: qty, dept: activeDept });
   showToast('✅ ' + name + ' tillagd');

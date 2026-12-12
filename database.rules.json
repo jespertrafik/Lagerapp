@@ -26,7 +26,14 @@
     },
     "departments": {
       ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
-      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'"
+      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
+      "$dept": {
+        "items": {
+          "$key": {
+            ".validate": "$key.matches(/^[A-Za-z0-9_\\- åäöÅÄÖéÉµ°%,()+]+$/)"
+          }
+        }
+      }
     },
     "varmepumpar": {
       ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
@@ -34,11 +41,27 @@
     },
     "service": {
       ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
-      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'"
+      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
+      "areas": {
+        "$areaKey": {
+          ".validate": "$areaKey.matches(/^area_[0-9]+$/)"
+        }
+      },
+      "units": {
+        "$areaKey": {
+          ".validate": "$areaKey.matches(/^area_[0-9]+$/)",
+          "$unitKey": {
+            ".validate": "$unitKey.matches(/^unit_[0-9]+$/)"
+          }
+        }
+      }
     },
     "ecNotes": {
       ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
-      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'"
+      ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
+      "$noteKey": {
+        ".validate": "$noteKey.matches(/^[A-Za-z0-9_\\-]+$/)"
+      }
     },
     "computerLoan": {
       ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering'",
@@ -80,7 +103,8 @@
     "bilar": {
       "$regnr": {
         ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && (root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering' || root.child('allowedUsers').child(auth.uid).child('bil').val() === $regnr)",
-        ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && (root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering' || root.child('allowedUsers').child(auth.uid).child('bil').val() === $regnr)"
+        ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && (root.child('allowedUsers').child(auth.uid).child('role').val() !== 'inventering' || root.child('allowedUsers').child(auth.uid).child('bil').val() === $regnr)",
+        ".validate": "$regnr.matches(/^[A-Za-z0-9\\-]+$/)"
       }
     },
     "inventering": {
