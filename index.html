@@ -1,4 +1,4 @@
-<!-- v4.45 -->
+<!-- v4.46 -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Lager v4.45</title>
+  <title>Lager v4.46</title>
   <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGFnZXIiLCJzaG9ydF9uYW1lIjoiTGFnZXIiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBhMGEwYSIsInRoZW1lX2NvbG9yIjoiIzBhMGEwYSJ9">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -367,13 +367,6 @@
     .su-date-input { background: var(--input-bg); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text); padding: 8px 12px; font-size: 14px; font-family: inherit; outline: none; flex: 1; min-width: 140px; }
     .su-date-input:focus { border-color: var(--accent); }
     /* ===== AI VOICE BUTTON ===== */
-    .ai-fab { position: fixed; bottom: 28px; right: 28px; width: 64px; height: 64px; border-radius: 50%; background: var(--accent); color: #000; border: none; font-size: 28px; cursor: pointer; z-index: 150; box-shadow: 0 4px 16px rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; transition: transform 0.15s, background 0.15s; -webkit-tap-highlight-color: transparent; user-select: none; }
-    .ai-fab:active { transform: scale(1.15); }
-    .ai-modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:500; flex-direction:column; align-items:center; }
-    .ai-modal-overlay.open { display:flex; }
-    .ai-modal-close { width:100%; max-width:520px; padding:10px 16px; display:flex; justify-content:flex-end; flex-shrink:0; }
-    .ai-modal-close button { background:#222; border:none; color:#fff; font-size:22px; width:40px; height:40px; border-radius:50%; cursor:pointer; }
-    .ai-modal-frame { width:100%; max-width:520px; border:none; flex:1; min-height:0; }
 
     /* ===== UPPSLAG-VY ===== */
     .up-wrap { padding: 12px 16px 0; }
@@ -456,7 +449,7 @@ const firebaseConfig = {
   appId: "1:477506805829:web:a4e56c05c7972be952432c"
 };
 
-const APP_VERSION = "v4.45";
+const APP_VERSION = "v4.46";
 
 // Telegram-notiserna är borttagna 2026-12-10. Bot-token låg i klartext här och därmed på publika
 // nätet — allt i den här filen är läsbart för vem som helst. Token var redan återkallad (401).
@@ -2567,7 +2560,7 @@ function render() {
     <div class="header">
       <div class="header-top">
         <div>
-          <h1>📦 Lager v4.45</h1>
+          <h1>📦 Lager v4.46</h1>
           <div class="subtitle">${totalItems} artiklar${lowItems.length > 0 && viewMode === "dashboard" ? ` • ${lowItems.length} behöver beställas` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
@@ -3543,13 +3536,11 @@ function render() {
   }
 
   if (isAdmin) {
-    html += `<button id="ai-fab" class="ai-fab" onclick="openAiModal()">🤖</button>`;
   }
 
   html += `<div class="app-footer" style="text-align:center;color:#888;font-size:12px;margin-top:32px;padding-bottom:16px">LagerApp ${APP_VERSION} — utvecklad av Jesper Franzen</div>`;
 
   app.innerHTML = html;
-  if (isAdmin) aiUpdateUI();
   // Restore search values and apply filters after render
   if (activeView === "lager") {
     const el = document.getElementById("lager-search");
@@ -4322,140 +4313,6 @@ if ('serviceWorker' in navigator) {
 </script>
 <script>
 // ===== AI VOICE ASSISTANT =====
-let aiState = 'idle'; // idle | recording | thinking | playing
-let aiStream = null;
-let aiProcessor = null;
-let aiCtx = null;
-let aiWs = null;
-let aiStatusMsg = '';
-
-const PI_WS_URL = 'ws://192.168.50.231:8000/ws';
-
-function aiUpdateUI() {
-  const btn = document.getElementById('ai-fab');
-  const status = document.getElementById('ai-status');
-  if (!btn) return;
-  btn.className = 'ai-fab' + (aiState === 'recording' ? ' recording' : '') + (aiState === 'thinking' ? ' thinking' : '');
-  btn.innerHTML = aiState === 'recording' ? '🎙️' : aiState === 'thinking' ? '⏳' : aiState === 'playing' ? '🔊' : '🤖';
-  if (status) {
-    status.style.display = aiStatusMsg ? 'block' : 'none';
-    status.textContent = aiStatusMsg;
-  }
-}
-
-function aiSetStatus(msg) { aiStatusMsg = msg; aiUpdateUI(); }
-
-async function aiStartRecording() {
-  if (aiState !== 'idle') return;
-  try {
-    aiStream = await navigator.mediaDevices.getUserMedia({ audio: { sampleRate: 16000, channelCount: 1, echoCancellation: true, noiseSuppression: true } });
-  } catch (e) {
-    aiSetStatus('Ingen mikrofon');
-    setTimeout(() => aiSetStatus(''), 2000);
-    return;
-  }
-  aiState = 'recording';
-  aiSetStatus('Lyssnar...');
-
-  aiWs = new WebSocket(PI_WS_URL);
-  aiWs.binaryType = 'arraybuffer';
-
-  aiCtx = new AudioContext({ sampleRate: 16000 });
-  const source = aiCtx.createMediaStreamSource(aiStream);
-  aiProcessor = aiCtx.createScriptProcessor(4096, 1, 1);
-
-  aiProcessor.onaudioprocess = (e) => {
-    if (aiWs && aiWs.readyState === WebSocket.OPEN) {
-      const float32 = e.inputBuffer.getChannelData(0);
-      const int16 = new Int16Array(float32.length);
-      for (let i = 0; i < float32.length; i++) {
-        int16[i] = Math.max(-32768, Math.min(32767, Math.round(float32[i] * 32767)));
-      }
-      aiWs.send(int16.buffer);
-    }
-  };
-  source.connect(aiProcessor);
-  aiProcessor.connect(aiCtx.destination);
-
-  aiWs.onopen = () => {};
-  aiWs.onerror = () => { aiSetStatus('Kan inte nå Pi'); aiStopCleanup(); setTimeout(() => { aiState = 'idle'; aiSetStatus(''); }, 2000); };
-  aiWs.onmessage = (evt) => {
-    aiState = 'playing';
-    aiSetStatus('Spelar upp...');
-    aiUpdateUI();
-    const audioData = evt.data;
-    const playCtx = new AudioContext();
-    playCtx.decodeAudioData(audioData instanceof ArrayBuffer ? audioData : evt.data.arrayBuffer ? null : audioData, (buffer) => {
-      const src = playCtx.createBufferSource();
-      src.buffer = buffer;
-      src.connect(playCtx.destination);
-      src.onended = () => { aiState = 'idle'; aiSetStatus(''); aiUpdateUI(); playCtx.close(); };
-      src.start();
-    }, () => {
-      if (evt.data instanceof Blob) {
-        evt.data.arrayBuffer().then(ab => {
-          const pc = new AudioContext();
-          pc.decodeAudioData(ab, (buffer) => {
-            const s = pc.createBufferSource();
-            s.buffer = buffer;
-            s.connect(pc.destination);
-            s.onended = () => { aiState = 'idle'; aiSetStatus(''); aiUpdateUI(); pc.close(); };
-            s.start();
-          }, () => { aiState = 'idle'; aiSetStatus('Kunde inte spela ljud'); aiUpdateUI(); setTimeout(() => aiSetStatus(''), 2000); });
-        });
-      } else {
-        aiState = 'idle'; aiSetStatus('Kunde inte spela ljud'); aiUpdateUI(); setTimeout(() => aiSetStatus(''), 2000);
-      }
-    });
-  };
-  aiWs.onclose = () => {
-    if (aiState === 'recording') { aiState = 'idle'; aiSetStatus(''); aiUpdateUI(); }
-  };
-}
-
-function aiStopCleanup() {
-  if (aiProcessor) { aiProcessor.disconnect(); aiProcessor = null; }
-  if (aiCtx) { aiCtx.close().catch(() => {}); aiCtx = null; }
-  if (aiStream) { aiStream.getTracks().forEach(t => t.stop()); aiStream = null; }
-}
-
-function aiStopRecording() {
-  if (aiState !== 'recording') return;
-  aiStopCleanup();
-  if (aiWs && aiWs.readyState === WebSocket.OPEN) {
-    aiWs.send(JSON.stringify({ type: 'stop' }));
-  }
-  aiState = 'thinking';
-  aiSetStatus('Tänker...');
-}
-
-function aiOnPointerDown(e) { e.preventDefault(); aiStartRecording(); }
-function aiOnPointerUp(e) { e.preventDefault(); aiStopRecording(); }
-</script>
-<div id="ai-modal-overlay" class="ai-modal-overlay">
-  <div class="ai-modal-close"><button onclick="closeAiModal()">✕</button></div>
-  <iframe id="ai-modal-frame" class="ai-modal-frame" src="" allow="microphone"></iframe>
-</div>
-<script>
-// Fallback om Firebase inte hunnit svara — Pi pushar aktuell URL till config/aiTunnelUrl
-let _AI_URL = localStorage.getItem('aiTunnelUrl') || 'https://trigger-voting-gains-biological.trycloudflare.com';
-firebase.database().ref('config/aiTunnelUrl').on('value', snap => {
-  const url = snap.val();
-  if (url && url !== _AI_URL) {
-    _AI_URL = url;
-    localStorage.setItem('aiTunnelUrl', url);
-  }
-});
-function openAiModal(agent) {
-  const lang = typeof appLang !== 'undefined' ? appLang : 'sv';
-  const agentParam = agent ? '&agent=' + encodeURIComponent(agent) : '';
-  document.getElementById('ai-modal-frame').src = _AI_URL + '?lang=' + lang + agentParam;
-  document.getElementById('ai-modal-overlay').classList.add('open');
-}
-function closeAiModal() {
-  document.getElementById('ai-modal-overlay').classList.remove('open');
-  document.getElementById('ai-modal-frame').src = '';
-}
 </script>
 </body>
 </html>
