@@ -1,4 +1,4 @@
-<!-- v4.46 -->
+<!-- v4.47 -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Lager v4.46</title>
+  <title>Lager v4.47</title>
   <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGFnZXIiLCJzaG9ydF9uYW1lIjoiTGFnZXIiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBhMGEwYSIsInRoZW1lX2NvbG9yIjoiIzBhMGEwYSJ9">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -449,7 +449,7 @@ const firebaseConfig = {
   appId: "1:477506805829:web:a4e56c05c7972be952432c"
 };
 
-const APP_VERSION = "v4.46";
+const APP_VERSION = "v4.47";
 
 // Telegram-notiserna är borttagna 2026-12-10. Bot-token låg i klartext här och därmed på publika
 // nätet — allt i den här filen är läsbart för vem som helst. Token var redan återkallad (401).
@@ -1013,6 +1013,8 @@ let BILAR_NO_EDIT_EMAILS = [];
 // OBS: endast UI — databasreglerna är oförändrade.
 let UPPSLAG_ONLY_EMAILS = [];
 let ORDER_EMAILS = [];
+let BESTALL_EMAILS = [];
+let showBestall = false, bestallData = null, bestallLaddar = false;
 // Laddas efter att medlemskapet bekräftats, innan appen ritas. Misslyckas den renderas inget alls —
 // med tomma listor skulle begränsade profiler annars få se mer än de ska.
 function laddaProfiler() {
@@ -1030,6 +1032,7 @@ function laddaProfiler() {
       INV_LOGOUT_EMAILS = p.invLogout || [];
       INV_TEST_EMAILS = p.invTest || [];
       ORDER_EMAILS = p.order || [];
+      BESTALL_EMAILS = p.bestallning || [];
       INV_CARS = p.invCars || {};
       INV_BIL_SIDA = p.bilSida || {};
       INV_SIDA = p.sida || {};
@@ -2511,6 +2514,50 @@ function addItem(name, unit, qty, min, brand, price) {
   showToast(`${name} tillagd`);
 }
 
+
+// ====== ATT BESTÄLLA (bara for behoriga i config/profiler/bestallning) ======
+// Visar vad som saknas i den egna bilen och var det finns nagon annanstans, sa att man hamtar
+// ur lagret i stallet for att bestalla i onodan. Ingen egen data sparas.
+function bestallNyckel(a, n) {
+  const art = String(a || "").trim().toLowerCase();
+  return art || ("namn:" + String(n || "").trim().toLowerCase());
+}
+async function oppnaBestallning() {
+  showBestall = true; bestallLaddar = true; bestallData = null; render();
+  try {
+    const [dSnap, bSnap] = await Promise.all([db.ref("departments").once("value"), db.ref("bilar").once("value")]);
+    const dep = dSnap.val() || {}, alla = bSnap.val() || {};
+    const minBil = invRegnr();
+    const mina = ((alla[minBil] || {}).artiklar || []).filter(Boolean);
+
+    // var finns delen nagon annanstans?
+    const iLagret = {}, iBilar = {};
+    for (const [avd, v] of Object.entries(dep)) {
+      for (const it of Object.values((v || {}).items || {})) {
+        if (!it) continue;
+        const k = bestallNyckel(it.artnr, it.name);
+        if ((it.qty || 0) > 0) (iLagret[k] = iLagret[k] || []).push({ avd, antal: it.qty, namn: it.name });
+      }
+    }
+    for (const [regnr, v] of Object.entries(alla)) {
+      if (regnr === minBil) continue;
+      for (const a of ((v || {}).artiklar || [])) {
+        if (!a || !(a.antal > 0)) continue;
+        const k = bestallNyckel(a.artnr, a.namn);
+        (iBilar[k] = iBilar[k] || []).push({ regnr, tekniker: v.tekniker || regnr, antal: a.antal });
+      }
+    }
+    const saknas = mina.filter(a => !(a.antal > 0)).map(a => {
+      const k = bestallNyckel(a.artnr, a.namn);
+      return { namn: a.namn, artnr: a.artnr, pris: a.pris || 0, lager: iLagret[k] || [], bilar: iBilar[k] || [] };
+    }).sort((x, y) => (y.lager.length + y.bilar.length ? 0 : 1) - (x.lager.length + x.bilar.length ? 0 : 1) || (y.pris - x.pris));
+    bestallData = { bil: minBil, totalt: mina.length, saknas };
+  } catch (e) {
+    bestallData = { fel: e.message || String(e) };
+  }
+  bestallLaddar = false; render();
+}
+
 // ====== RENDER ======
 function render() {
   if (!currentUser) { renderLogin(); return; }
@@ -2552,6 +2599,7 @@ function render() {
       <span class="user-info">👤 ${invEsc(currentUser.displayName || currentUser.email)}</span>
       <div class="user-actions">
         ${isAdmin ? `<button class="small-btn" onclick="showAdmin=true;render()">👥 Användare${Object.keys(accessRequests).length ? ` <span style="background:#e74c3c;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:2px">${Object.keys(accessRequests).length}</span>` : ''}</button>` : ''}
+        ${BESTALL_EMAILS.includes((currentUser.email || "").toLowerCase()) ? `<button class="small-btn" onclick="oppnaBestallning()">🛒 Att beställa</button>` : ''}
         <button class="small-btn" onclick="showSettings=true;render()">⚙️ Byt utseende</button>
         <button class="small-btn" onclick="showComputerLoan=true;render()">Datorlån</button>
         <button class="small-btn" onclick="doLogout()">Logga ut</button>
@@ -2560,7 +2608,7 @@ function render() {
     <div class="header">
       <div class="header-top">
         <div>
-          <h1>📦 Lager v4.46</h1>
+          <h1>📦 Lager v4.47</h1>
           <div class="subtitle">${totalItems} artiklar${lowItems.length > 0 && viewMode === "dashboard" ? ` • ${lowItems.length} behöver beställas` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
@@ -3344,6 +3392,46 @@ function render() {
       </div>
     </div>`;
   }
+
+  // Att beställa (låst till config/profiler/bestallning)
+  if (showBestall && BESTALL_EMAILS.includes((currentUser.email || "").toLowerCase())) {
+    html += `<div class="modal-overlay" onclick="if(event.target===this){showBestall=false;render()}">
+      <div class="modal" style="max-width:460px">
+        <h2>🛒 Att beställa</h2>`;
+    if (bestallLaddar) {
+      html += `<div style="padding:12px 0;color:var(--text-dim)">Läser lager och bilar…</div>`;
+    } else if (!bestallData || bestallData.fel) {
+      html += `<div style="padding:12px 0;color:var(--red)">Kunde inte läsa: ${invEsc((bestallData && bestallData.fel) || "okänt fel")}</div>`;
+    } else {
+      const d = bestallData;
+      const bestall = d.saknas.filter(x => !x.lager.length && !x.bilar.length);
+      const finns = d.saknas.filter(x => x.lager.length || x.bilar.length);
+      html += `<div style="font-size:12px;color:var(--text-dim);margin:-6px 0 12px">${invEsc(d.bil)} · ${invEsc(d.saknas.length)} av ${invEsc(d.totalt)} rader står på noll</div>`;
+      html += `<div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;text-transform:uppercase">Hämta i stället för att beställa (${invEsc(finns.length)})</div>`;
+      if (!finns.length) html += `<div style="font-size:13px;color:var(--text-dim);margin-bottom:12px">Inget av det som saknas finns någon annanstans.</div>`;
+      finns.forEach(x => {
+        const var_ = [...x.lager.map(l => `lagret ${invEsc(l.avd)}: ${invEsc(l.antal)} st`),
+                      ...x.bilar.map(b => `${invEsc(b.tekniker)}: ${invEsc(b.antal)} st`)].join(" · ");
+        html += `<div style="padding:9px 11px;background:var(--bg);border:1px solid var(--card-border);border-radius:9px;margin-bottom:6px">
+          <div style="font-size:13px;font-weight:600">${invEsc(x.namn)}</div>
+          <div style="font-size:11px;color:var(--accent);margin-top:2px">${var_}</div>
+          <div style="font-size:11px;color:var(--text-dim)">Art.nr ${invEsc(x.artnr || "—")}${x.pris ? " · " + invEsc(Math.round(x.pris)) + " kr/st" : ""}</div>
+        </div>`;
+      });
+      html += `<div style="font-size:12px;font-weight:700;color:var(--text-dim);margin:14px 0 6px;text-transform:uppercase">Måste beställas (${invEsc(bestall.length)})</div>`;
+      if (!bestall.length) html += `<div style="font-size:13px;color:var(--text-dim)">Inget — allt som saknas finns någon annanstans.</div>`;
+      bestall.forEach(x => {
+        html += `<div style="padding:9px 11px;background:var(--bg);border:1px solid var(--card-border);border-radius:9px;margin-bottom:6px">
+          <div style="font-size:13px;font-weight:600">${invEsc(x.namn)}</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:2px">Art.nr ${invEsc(x.artnr || "—")}${x.pris ? " · " + invEsc(Math.round(x.pris)) + " kr/st" : ""}</div>
+        </div>`;
+      });
+    }
+    html += `<button class="modal-close" onclick="showBestall=false;render()">Stäng</button>
+      </div>
+    </div>`;
+  }
+
 
   // ====== BILAR VIEW ======
   if (activeView === "bilar" && canViewBilar) {
