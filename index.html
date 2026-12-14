@@ -1,4 +1,4 @@
-<!-- v4.47 -->
+<!-- v4.48 -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Lager v4.47</title>
+  <title>Lager v4.48</title>
   <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGFnZXIiLCJzaG9ydF9uYW1lIjoiTGFnZXIiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBhMGEwYSIsInRoZW1lX2NvbG9yIjoiIzBhMGEwYSJ9">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -449,7 +449,7 @@ const firebaseConfig = {
   appId: "1:477506805829:web:a4e56c05c7972be952432c"
 };
 
-const APP_VERSION = "v4.47";
+const APP_VERSION = "v4.48";
 
 // Telegram-notiserna är borttagna 2026-12-10. Bot-token låg i klartext här och därmed på publika
 // nätet — allt i den här filen är läsbart för vem som helst. Token var redan återkallad (401).
@@ -2528,15 +2528,14 @@ async function oppnaBestallning() {
     const [dSnap, bSnap] = await Promise.all([db.ref("departments").once("value"), db.ref("bilar").once("value")]);
     const dep = dSnap.val() || {}, alla = bSnap.val() || {};
     const minBil = invRegnr();
-    const mina = ((alla[minBil] || {}).artiklar || []).filter(Boolean);
+    const rader = ((alla[minBil] || {}).artiklar || []);
 
-    // var finns delen nagon annanstans?
     const iLagret = {}, iBilar = {};
     for (const [avd, v] of Object.entries(dep)) {
       for (const it of Object.values((v || {}).items || {})) {
-        if (!it) continue;
+        if (!it || !(it.qty > 0)) continue;
         const k = bestallNyckel(it.artnr, it.name);
-        if ((it.qty || 0) > 0) (iLagret[k] = iLagret[k] || []).push({ avd, antal: it.qty, namn: it.name });
+        (iLagret[k] = iLagret[k] || []).push({ avd, antal: it.qty });
       }
     }
     for (const [regnr, v] of Object.entries(alla)) {
@@ -2544,18 +2543,32 @@ async function oppnaBestallning() {
       for (const a of ((v || {}).artiklar || [])) {
         if (!a || !(a.antal > 0)) continue;
         const k = bestallNyckel(a.artnr, a.namn);
-        (iBilar[k] = iBilar[k] || []).push({ regnr, tekniker: v.tekniker || regnr, antal: a.antal });
+        (iBilar[k] = iBilar[k] || []).push({ tekniker: v.tekniker || regnr, antal: a.antal });
       }
     }
-    const saknas = mina.filter(a => !(a.antal > 0)).map(a => {
+    // Bara rader som star pa noll behover bedomas - det man redan har vill man uppenbarligen ha.
+    const nollor = [];
+    rader.forEach((a, i) => {
+      if (!a || a.antal > 0) return;
       const k = bestallNyckel(a.artnr, a.namn);
-      return { namn: a.namn, artnr: a.artnr, pris: a.pris || 0, lager: iLagret[k] || [], bilar: iBilar[k] || [] };
-    }).sort((x, y) => (y.lager.length + y.bilar.length ? 0 : 1) - (x.lager.length + x.bilar.length ? 0 : 1) || (y.pris - x.pris));
-    bestallData = { bil: minBil, totalt: mina.length, saknas };
+      nollor.push({ i, namn: a.namn, artnr: a.artnr, pris: a.pris || 0,
+                    onskad: a.onskad, lager: iLagret[k] || [], bilar: iBilar[k] || [] });
+    });
+    bestallData = { bil: minBil, totalt: rader.filter(Boolean).length, nollor };
   } catch (e) {
     bestallData = { fel: e.message || String(e) };
   }
   bestallLaddar = false; render();
+}
+
+// Sparar valet pa sjalva delen. Faltet foljer med nar inventeringen skickas in, eftersom
+// invSubmit bygger nya rader med {...o} och darmed behaller allt som inte ar antal/summa.
+async function bestallSatt(index, vill) {
+  const regnr = invRegnr(); if (!regnr) return;
+  await db.ref("bilar/" + regnr + "/artiklar/" + index + "/onskad").set(vill);
+  const rad = bestallData && bestallData.nollor.find(x => x.i === index);
+  if (rad) rad.onskad = vill;
+  render();
 }
 
 // ====== RENDER ======
@@ -2608,7 +2621,7 @@ function render() {
     <div class="header">
       <div class="header-top">
         <div>
-          <h1>📦 Lager v4.47</h1>
+          <h1>📦 Lager v4.48</h1>
           <div class="subtitle">${totalItems} artiklar${lowItems.length > 0 && viewMode === "dashboard" ? ` • ${lowItems.length} behöver beställas` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
@@ -3404,28 +3417,46 @@ function render() {
       html += `<div style="padding:12px 0;color:var(--red)">Kunde inte läsa: ${invEsc((bestallData && bestallData.fel) || "okänt fel")}</div>`;
     } else {
       const d = bestallData;
-      const bestall = d.saknas.filter(x => !x.lager.length && !x.bilar.length);
-      const finns = d.saknas.filter(x => x.lager.length || x.bilar.length);
-      html += `<div style="font-size:12px;color:var(--text-dim);margin:-6px 0 12px">${invEsc(d.bil)} · ${invEsc(d.saknas.length)} av ${invEsc(d.totalt)} rader står på noll</div>`;
-      html += `<div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;text-transform:uppercase">Hämta i stället för att beställa (${invEsc(finns.length)})</div>`;
-      if (!finns.length) html += `<div style="font-size:13px;color:var(--text-dim);margin-bottom:12px">Inget av det som saknas finns någon annanstans.</div>`;
-      finns.forEach(x => {
-        const var_ = [...x.lager.map(l => `lagret ${invEsc(l.avd)}: ${invEsc(l.antal)} st`),
-                      ...x.bilar.map(b => `${invEsc(b.tekniker)}: ${invEsc(b.antal)} st`)].join(" · ");
-        html += `<div style="padding:9px 11px;background:var(--bg);border:1px solid var(--card-border);border-radius:9px;margin-bottom:6px">
-          <div style="font-size:13px;font-weight:600">${invEsc(x.namn)}</div>
-          <div style="font-size:11px;color:var(--accent);margin-top:2px">${var_}</div>
-          <div style="font-size:11px;color:var(--text-dim)">Art.nr ${invEsc(x.artnr || "—")}${x.pris ? " · " + invEsc(Math.round(x.pris)) + " kr/st" : ""}</div>
-        </div>`;
-      });
-      html += `<div style="font-size:12px;font-weight:700;color:var(--text-dim);margin:14px 0 6px;text-transform:uppercase">Måste beställas (${invEsc(bestall.length)})</div>`;
-      if (!bestall.length) html += `<div style="font-size:13px;color:var(--text-dim)">Inget — allt som saknas finns någon annanstans.</div>`;
-      bestall.forEach(x => {
-        html += `<div style="padding:9px 11px;background:var(--bg);border:1px solid var(--card-border);border-radius:9px;margin-bottom:6px">
+      const obedomda = d.nollor.filter(x => x.onskad === undefined || x.onskad === null);
+      const vill = d.nollor.filter(x => x.onskad === true);
+      const villInte = d.nollor.filter(x => x.onskad === false);
+      const rad = (x, knappar) => {
+        const kallor = [...x.lager.map(l => `lagret ${invEsc(l.avd)}: ${invEsc(l.antal)} st`),
+                        ...x.bilar.map(b => `${invEsc(b.tekniker)}: ${invEsc(b.antal)} st`)].join(" · ");
+        return `<div style="padding:9px 11px;background:var(--bg);border:1px solid var(--card-border);border-radius:9px;margin-bottom:6px">
           <div style="font-size:13px;font-weight:600">${invEsc(x.namn)}</div>
           <div style="font-size:11px;color:var(--text-dim);margin-top:2px">Art.nr ${invEsc(x.artnr || "—")}${x.pris ? " · " + invEsc(Math.round(x.pris)) + " kr/st" : ""}</div>
+          ${kallor ? `<div style="font-size:11px;color:var(--accent);margin-top:2px">Finns: ${kallor}</div>` : ""}
+          ${knappar}
         </div>`;
+      };
+      html += `<div style="font-size:12px;color:var(--text-dim);margin:-6px 0 12px">${invEsc(d.bil)} · ${invEsc(d.nollor.length)} av ${invEsc(d.totalt)} rader står på noll</div>`;
+
+      html += `<div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;text-transform:uppercase">Att bedöma (${invEsc(obedomda.length)})</div>`;
+      if (!obedomda.length) html += `<div style="font-size:13px;color:var(--text-dim);margin-bottom:12px">Klart — alla är bedömda.</div>`;
+      obedomda.forEach(x => {
+        html += rad(x, `<div style="display:flex;gap:6px;margin-top:8px">
+          <button class="btn btn-green" style="flex:1;font-size:12px;padding:7px" onclick="bestallSatt(${invEsc(x.i)},true)">Vill ha</button>
+          <button class="btn btn-dim" style="flex:1;font-size:12px;padding:7px" onclick="bestallSatt(${invEsc(x.i)},false)">Vill inte ha</button>
+        </div>`);
       });
+
+      const kop = vill.filter(x => !x.lager.length && !x.bilar.length);
+      const hamta = vill.filter(x => x.lager.length || x.bilar.length);
+      html += `<div style="font-size:12px;font-weight:700;color:var(--text-dim);margin:14px 0 6px;text-transform:uppercase">Hämta (${invEsc(hamta.length)})</div>`;
+      hamta.forEach(x => { html += rad(x, `<button class="btn btn-dim" style="margin-top:6px;font-size:11px;padding:5px 10px" onclick="bestallSatt(${invEsc(x.i)},null)">Ångra</button>`); });
+      html += `<div style="font-size:12px;font-weight:700;color:var(--text-dim);margin:14px 0 6px;text-transform:uppercase">Beställ (${invEsc(kop.length)}${kop.length ? " · " + invEsc(Math.round(kop.reduce((s2, y) => s2 + y.pris, 0))) + " kr" : ""})</div>`;
+      kop.forEach(x => { html += rad(x, `<button class="btn btn-dim" style="margin-top:6px;font-size:11px;padding:5px 10px" onclick="bestallSatt(${invEsc(x.i)},null)">Ångra</button>`); });
+
+      if (villInte.length) {
+        html += `<div style="font-size:12px;font-weight:700;color:var(--text-dim);margin:14px 0 6px;text-transform:uppercase">Vill inte ha (${invEsc(villInte.length)})</div>`;
+        villInte.forEach(x => {
+          html += `<div style="padding:7px 11px;background:var(--bg);border:1px solid var(--card-border);border-radius:9px;margin-bottom:5px;display:flex;align-items:center;gap:8px">
+            <div style="flex:1;font-size:12px;color:var(--text-dim)">${invEsc(x.namn)}</div>
+            <button class="btn btn-dim" style="font-size:11px;padding:4px 9px" onclick="bestallSatt(${invEsc(x.i)},null)">Ångra</button>
+          </div>`;
+        });
+      }
     }
     html += `<button class="modal-close" onclick="showBestall=false;render()">Stäng</button>
       </div>
