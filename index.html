@@ -1,4 +1,4 @@
-<!-- v4.48 -->
+<!-- v4.49 -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Lager v4.48</title>
+  <title>Lager v4.49</title>
   <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGFnZXIiLCJzaG9ydF9uYW1lIjoiTGFnZXIiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBhMGEwYSIsInRoZW1lX2NvbG9yIjoiIzBhMGEwYSJ9">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -449,7 +449,7 @@ const firebaseConfig = {
   appId: "1:477506805829:web:a4e56c05c7972be952432c"
 };
 
-const APP_VERSION = "v4.48";
+const APP_VERSION = "v4.49";
 
 // Telegram-notiserna är borttagna 2026-12-10. Bot-token låg i klartext här och därmed på publika
 // nätet — allt i den här filen är läsbart för vem som helst. Token var redan återkallad (401).
@@ -1184,9 +1184,12 @@ function invSave() {
 function invSubmit() {
   if (invSt.submittedAt || !invReady() || !invRemote.tid) return;
   const regnr = invRegnr(), nu = Date.now(), test = invIsTest(), ny = [];
+  // En rad teknikern aldrig rört blir 0: det han inte räknat finns inte i bilen (Jespers regel,
+  // samma som den manuella nollningen 2026-12-15). Raden ligger kvar med antal 0, och "rader"
+  // får ingen post för den — så syns det efteråt att den nollades och inte räknades till 0.
   invRaw.forEach((o, i) => {
     if (invSt.removed[i]) return;
-    const d = invData[i], antal = invSt.counts[i] ?? d.antal;
+    const d = invData[i], antal = invSt.counts[i] ?? 0;
     ny.push({...o, antal, summa: Math.round(antal * d.pris * 100) / 100});
   });
   Object.values(invSt.extra).forEach(x => ny.push({artnr: x.artnr || "", namn: x.namn, antal: x.qty, pris: 0, summa: 0, kommentar: [x.maskin, x.marke].filter(Boolean).join(" · ")}));
@@ -1647,7 +1650,7 @@ function invClick(e) {
     invSave(); invPaint(id); invHead();
   } else if (a === "save") { invSave(); invToast("Sparat ✓ (allt sparas också automatiskt)"); }
   else if (a === "submit") {
-    // En oräknad rad behåller tyst sitt gamla saldo vid inskick, så den måste synas innan man skickar
+    // En oräknad rad blir 0 vid inskick, så den måste synas innan man skickar
     // (Dan missade "fläktmotor" i Vinter 2026 utan att märka det). Jesper 2026-12-09.
     const miss = invData.map((d, i) => ({d, i})).filter(({i}) => invSt.counts[i] === undefined && !invSt.removed[i]).map(({d}) => d.namn);
     const w = document.getElementById("inv-dlgw");
@@ -1657,7 +1660,7 @@ function invClick(e) {
       w.innerHTML = `<b>⚠️ ${miss.length} ${miss.length === 1 ? "del är inte räknad" : "delar är inte räknade"}</b>`
         + `<ul>${visa.map(n => `<li>${invEsc(n)}</li>`).join("")}</ul>`
         + (rest ? `<div style="margin-top:6px">…och ${rest} till</div>` : "")
-        + `<div style="margin-top:8px">De behåller det antal som redan står i listan.</div>`;
+        + `<div style="margin-top:8px">${miss.length === 1 ? "Den registreras" : "De registreras"} som <strong>0</strong> i bilen. Har du ${miss.length === 1 ? "den" : "någon av dem"}: tryck Avbryt och räkna.</div>`;
     }
     dlg.classList.add("on");
   }
@@ -2621,7 +2624,7 @@ function render() {
     <div class="header">
       <div class="header-top">
         <div>
-          <h1>📦 Lager v4.48</h1>
+          <h1>📦 Lager v4.49</h1>
           <div class="subtitle">${totalItems} artiklar${lowItems.length > 0 && viewMode === "dashboard" ? ` • ${lowItems.length} behöver beställas` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
