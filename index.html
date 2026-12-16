@@ -1,4 +1,4 @@
-<!-- v4.49 -->
+<!-- v4.50 -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Lager v4.49</title>
+  <title>Lager v4.50</title>
   <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGFnZXIiLCJzaG9ydF9uYW1lIjoiTGFnZXIiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBhMGEwYSIsInRoZW1lX2NvbG9yIjoiIzBhMGEwYSJ9">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -449,7 +449,7 @@ const firebaseConfig = {
   appId: "1:477506805829:web:a4e56c05c7972be952432c"
 };
 
-const APP_VERSION = "v4.49";
+const APP_VERSION = "v4.50";
 
 // Telegram-notiserna är borttagna 2026-12-10. Bot-token låg i klartext här och därmed på publika
 // nätet — allt i den här filen är läsbart för vem som helst. Token var redan återkallad (401).
@@ -1033,6 +1033,7 @@ function laddaProfiler() {
       INV_TEST_EMAILS = p.invTest || [];
       ORDER_EMAILS = p.order || [];
       BESTALL_EMAILS = p.bestallning || [];
+      LAGERINV_EMAILS = p.lagerInv || [];
       INV_CARS = p.invCars || {};
       INV_BIL_SIDA = p.bilSida || {};
       INV_SIDA = p.sida || {};
@@ -1301,6 +1302,33 @@ function invStyle() {
 .inv-dlg button{min-height:44px;padding:0 16px;border-radius:9px;font:inherit;cursor:pointer;border:1px solid var(--i-line);background:var(--i-card);color:var(--i-ink)}
 .inv-dlg .inv-kl{background:var(--i-blue);color:#fff;border:0}
 .inv-foot{text-align:center;color:#888;font-size:12px;padding:16px 0 8px}
+.lg-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:0;background:var(--i-card);border-bottom:1px solid var(--i-line);position:sticky;top:0;z-index:40}
+.lg-tab{min-height:52px;border:0;border-bottom:3px solid transparent;background:none;color:var(--i-dim);font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.lg-tab.on{color:var(--i-blue2);border-bottom-color:var(--i-blue2)}
+.lg-kat{font-size:14px;color:var(--i-dim);margin-top:6px}
+.lg-hit{margin:12px 14px;background:var(--i-card);border:1px solid var(--i-line);border-left:4px solid var(--i-grn);border-radius:14px;padding:14px}
+.lg-hit.lg-new{border-left-color:var(--i-org)}
+.lg-hn{font-size:20px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.lg-hm{font-size:15px;color:var(--i-blue2);margin-top:2px;overflow-wrap:anywhere}
+.lg-hk{font-size:14px;color:var(--i-dim);margin-top:2px}
+.lg-hr{font-size:15px;font-weight:600;color:var(--i-org);margin-top:6px}
+.lg-hg{font-size:14px;color:var(--i-dim);margin-top:6px;font-style:italic}
+.lg-hs{font-size:15px;color:var(--i-dim);margin:2px 0 8px}
+.lg-ha{display:flex;align-items:flex-end;gap:10px;margin-top:10px}
+.lg-lb{display:grid;gap:4px;font-size:15px;font-weight:600;color:var(--i-dim)}
+.lg-lb input{font-size:17px;padding:10px 12px;border:1px solid var(--i-line);border-radius:10px;background:var(--i-bg);color:var(--i-ink);min-height:48px;width:100%}
+.lg-ha .lg-lb{width:96px;flex:0 0 auto}
+.lg-ha .lg-lb input{text-align:center}
+.lg-add{flex:1 1 auto;min-height:48px;padding:0 16px;border-radius:10px;font:inherit;font-size:18px;font-weight:600;cursor:pointer}
+.lg-many{margin:12px 14px;background:var(--i-card);border:1px solid var(--i-line);border-radius:14px;padding:10px 12px}
+.lg-mh{font-size:15px;color:var(--i-dim);font-weight:600;padding:4px 2px 8px}
+.lg-mi{display:block;width:100%;text-align:left;min-height:52px;padding:8px 10px;margin-bottom:6px;border:1px solid var(--i-line);border-radius:10px;background:var(--i-bg);color:var(--i-ink);font:inherit;cursor:pointer}
+.lg-mi b{display:block;font-size:17px}
+.lg-mi span{font-size:14px;color:var(--i-dim)}
+.lg-mf{font-size:14px;color:var(--i-dim);padding:2px}
+.lg-n{min-width:54px;text-align:center;font-size:19px;font-weight:700}
+.lg-go{padding:12px 14px 0}
+.lg-go button{width:100%;min-height:52px;border-radius:12px;border:2px solid var(--i-blue2);background:none;color:var(--i-blue2);font:inherit;font-size:17px;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.inv *{transition:none!important}}`;
   document.head.appendChild(s);
 }
@@ -1390,6 +1418,7 @@ function renderInventering(app) {
       <div class="v">Reg.nr ${invEsc(regnr)} · värde enligt appen ${invEsc(invKr(total))}</div>
       ${isInventeringOnly() ? (invCanLogout() ? `<button class="inv-out" onclick="doLogout()">Logga ut</button>` : "") : `<button class="inv-out" onclick="activeView='lager';upHome=true;render();window.scrollTo(0,0)">← Tillbaka</button>`}
     </div>
+    ${isLagerInv() ? `<div class="lg-go"><button onclick="activeView='lagerinv';lgSig=null;render();window.scrollTo(0,0)">🏭 Inventera lagret i stället →</button></div>` : ""}
     <div class="inv-ok"><span id="inv-okt">✅ Inskickad</span>${invIsTest() ? `<button data-a="unlock">🔓 Lås upp</button>` : ""}</div>
     <div class="inv-sok">
       <label for="inv-q">Sök del eller artikelnummer</label>
@@ -1687,6 +1716,219 @@ function invFilter(e) {
   document.getElementById("inv-none").style.display = hit ? "none" : "block";
 }
 
+// ====== LAGERINVENTERING (tre flikar: Vitvaror · Tvätt · Storkök) ======
+// Lagret räknas inte som en bil. Det finns ingen lista att bocka av och inga förifyllda antal:
+// man skriver in artikelnumret, appen slår upp delen i lagerinv/katalog och frågar hur många som
+// står på hyllan. Katalogen är byggd ur prisflikarna i "Inventering Vinter 2026 – slutlig" plus
+// lagrets egna artiklar med art.nr (412 delar, 2026-12-16) — Storkök är tunt (22), så delar som
+// saknas läggs till för hand direkt i vyn.
+// Räkningen sparas i lagerinv/data/<tillfälle>/<avdelning>. Saldot i departments/ rörs ALDRIG
+// härifrån — vad som ska hända med det bestämmer Jesper när han sett vyn.
+let LAGERINV_EMAILS = [];
+function isLagerInv() { return !!currentUser && LAGERINV_EMAILS.includes((currentUser.email || "").toLowerCase()); }
+const LG_AVD = [{id: "vitvaror", namn: "Vitvaror"}, {id: "tvattstuga", namn: "Tvätt"}, {id: "storkok", namn: "Storkök"}];
+let lgAvd = "vitvaror";
+let lg = null;          // {avd, laddar, tid, tnamn, kat, rader, err}
+let lgTraff = null;     // aktuell sökträff: {artnr, namn, pris, marke, maskin, ny}
+let lgSig = null;
+
+function lgAvdKey() { return lgAvd + (invIsTest() ? "-test" : ""); }
+function lgPath() { return "lagerinv/data/" + lg.tid + "/" + lgAvdKey(); }
+function lgKey(a) { return String(a || "").trim().toUpperCase().replace(/[.#$/\[\]]/g, "_").slice(0, 200); }
+function lgReady() { return !!lg && !lg.laddar && lg.avd === lgAvd; }
+function lgLoad() {
+  if (lg && lg.avd === lgAvd) return;
+  const me = lg = {avd: lgAvd, laddar: true, rader: {}, kat: {}};
+  db.ref("inventering/aktiv").once("value").then(s => {
+    me.tid = s.val() || null;
+    if (!me.tid) return;
+    return Promise.all([
+      db.ref("inventering/tillfallen/" + me.tid).once("value"),
+      db.ref("lagerinv/katalog/" + me.avd).once("value"),
+      db.ref("lagerinv/katalog/gemensam").once("value"),
+      db.ref("lagerinv/data/" + me.tid + "/" + me.avd + (invIsTest() ? "-test" : "")).once("value")
+    ]).then(([tf, k, g, d]) => {
+      me.tnamn = (tf.val() || {}).namn || me.tid;
+      me.egna = k.val() || {};
+      // Delar utan känt företag hör inte till någon avdelning — de söks fram i alla tre flikarna,
+      // så att t.ex. storkök kan hitta delen och räkna in den hos sig (Jesper 2026-12-16).
+      // Avdelningens egna delar vinner om samma art.nr skulle finnas i båda.
+      const gem = {};
+      for (const [kk, v] of Object.entries(g.val() || {})) gem[kk] = {...v, gemensam: true};
+      me.kat = {...gem, ...me.egna};
+      me.rader = d.val() || {};
+    });
+  }).catch(e => { me.err = e.message || String(e); })
+    .then(() => { me.laddar = false; if (lg === me) { lgSig = null; render(); } });
+}
+function lgByt(avd) { lgAvd = avd; lgTraff = null; lg = null; lgSig = null; render(); window.scrollTo(0, 0); }
+
+// Sökning: exakt art.nr först, annars delsträng i art.nr eller namn. Tomt fält nollställer träffen.
+function lgSok() {
+  const el = document.getElementById("lg-q"), q = (el ? el.value : "").trim();
+  if (!q) { lgTraff = null; lgPaintTraff(); return; }
+  const k = lgKey(q), kat = lg.kat;
+  let t = kat[k] ? {...kat[k]} : null;
+  if (!t) {
+    const ql = q.toLowerCase();
+    const alla = Object.values(kat).filter(d => String(d.artnr).toLowerCase().includes(ql) || String(d.namn).toLowerCase().includes(ql));
+    if (alla.length === 1) t = {...alla[0]};
+    else if (alla.length > 1) { lgTraff = {flera: alla.slice(0, 12), fler: alla.length - 12}; lgPaintTraff(); return; }
+  }
+  lgTraff = t || {artnr: q, namn: "", pris: 0, ny: true};
+  lgPaintTraff();
+}
+function lgVal(artnr) {
+  const d = lg.kat[lgKey(artnr)];
+  lgTraff = d ? {...d} : null;
+  const el = document.getElementById("lg-q"); if (el && d) el.value = d.artnr;
+  lgPaintTraff();
+}
+function lgTraffHTML() {
+  if (!lgTraff) return "";
+  if (lgTraff.flera) {
+    return `<div class="lg-many"><div class="lg-mh">${lgTraff.flera.length}${lgTraff.fler > 0 ? " av " + (lgTraff.flera.length + lgTraff.fler) : ""} delar matchar — välj en:</div>
+      ${lgTraff.flera.map(d => `<button class="lg-mi" onclick="lgVal('${invEsc(d.artnr).replace(/'/g, "\\'")}')"><b>${invEsc(d.namn)}</b><span>${invEsc(d.artnr)}${d.marke ? " · " + invEsc(d.marke) : " · företag saknas"}</span></button>`).join("")}
+      ${lgTraff.fler > 0 ? `<div class="lg-mf">Skriv fler tecken för att smalna av.</div>` : ""}</div>`;
+  }
+  const d = lgTraff, finns = lg.rader[lgKey(d.artnr)];
+  if (d.ny) {
+    return `<div class="lg-hit lg-new">
+      <div class="lg-hn">Art.nr ${invEsc(d.artnr)} finns inte i katalogen</div>
+      <div class="lg-hs">Lägg till delen ändå — skriv vad den heter.</div>
+      <label class="lg-lb">Delnamn<input id="lg-namn" autocomplete="off" placeholder="t.ex. Dörrpackning"></label>
+      <div class="lg-ha"><label class="lg-lb">Antal<input id="lg-antal" inputmode="decimal" value="1"></label>
+      <button class="inv-kl lg-add" onclick="lgAdd()">Lägg till</button></div>
+      <div class="inv-ferr" id="lg-ferr"></div></div>`;
+  }
+  return `<div class="lg-hit">
+    <div class="lg-hn">${invEsc(d.namn)}${d.gemensam ? `<span class="inv-tag">Företag saknas</span>` : ""}</div>
+    <div class="lg-hm">Art.nr ${invEsc(d.artnr)}${d.marke ? " · " + invEsc(d.marke) : ""} · ${invEsc(invKr(d.pris))} st</div>
+    ${d.maskin ? `<div class="lg-hk">${invEsc(d.maskin)}</div>` : ""}
+    ${d.gemensam ? `<div class="lg-hg">Ingen avdelning bestämd. Räknar du in den här hamnar den på ${invEsc((LG_AVD.find(a => a.id === lgAvd) || {}).namn || lgAvd)}.</div>` : ""}
+    ${finns ? `<div class="lg-hr">Redan räknad: ${invEsc(invNum(finns.antal))} st — nytt antal ersätter.</div>` : ""}
+    <div class="lg-ha"><label class="lg-lb">Antal<input id="lg-antal" inputmode="decimal" value="${finns ? invEsc(invNum(finns.antal)) : "1"}"></label>
+    <button class="inv-kl lg-add" onclick="lgAdd()">${finns ? "Uppdatera" : "Lägg till"}</button></div>
+    <div class="inv-ferr" id="lg-ferr"></div></div>`;
+}
+function lgPaintTraff() {
+  const box = document.getElementById("lg-traff"); if (!box) return;
+  box.innerHTML = lgTraffHTML();
+  const a = document.getElementById("lg-antal");
+  if (a) a.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); lgAdd(); } });
+}
+function lgAdd() {
+  if (!lgTraff || lgTraff.flera || !lgReady() || !lg.tid) return;
+  const fel = document.getElementById("lg-ferr");
+  const antal = invRound(invParse((document.getElementById("lg-antal") || {}).value));
+  if (!Number.isFinite(antal)) { if (fel) fel.textContent = "Skriv ett antal."; return; }
+  const namn = lgTraff.ny ? String((document.getElementById("lg-namn") || {}).value || "").trim() : lgTraff.namn;
+  if (!namn) { if (fel) fel.textContent = "Skriv vad delen heter."; return; }
+  const k = lgKey(lgTraff.artnr);
+  const rad = {artnr: lgTraff.artnr, namn, antal, pris: Number(lgTraff.pris) || 0, tid: Date.now(), av: currentUser.email};
+  if (lgTraff.marke) rad.marke = lgTraff.marke;
+  if (lgTraff.ny) rad.utanfor = true;
+  // Kom delen ur den gemensamma poolen är det den här räkningen som avgör vilken avdelning den
+  // tillhör. Flaggan gör att det går att se efteråt vilka delar som fick sin avdelning så här.
+  if (lgTraff.gemensam) rad.gemensam = true;
+  lg.rader = {...lg.rader, [k]: rad};
+  db.ref(lgPath() + "/" + k).set(rad).catch(e => invToast("Kunde inte spara: " + (e.message || e)));
+  lgTraff = null;
+  const q = document.getElementById("lg-q"); if (q) { q.value = ""; q.focus(); }
+  lgPaintTraff(); lgPaintList();
+  invToast(namn + ": " + invNum(antal) + " st");
+}
+function lgTa(k) {
+  if (!lgReady() || !lg.tid) return;
+  const r = lg.rader[k]; if (!r) return;
+  const kvar = {...lg.rader}; delete kvar[k]; lg.rader = kvar;
+  db.ref(lgPath() + "/" + k).remove().catch(e => invToast("Kunde inte ta bort: " + (e.message || e)));
+  lgPaintList(); lgPaintTraff();
+  invToast(r.namn + " borttagen ur räkningen");
+}
+function lgJust(k, delta) {
+  if (!lgReady() || !lg.tid) return;
+  const r = lg.rader[k]; if (!r) return;
+  const antal = invRound((Number(r.antal) || 0) + delta);
+  const ny = {...r, antal, tid: Date.now(), av: currentUser.email};
+  lg.rader = {...lg.rader, [k]: ny};
+  db.ref(lgPath() + "/" + k).set(ny).catch(e => invToast("Kunde inte spara: " + (e.message || e)));
+  lgPaintList(); lgPaintTraff();
+}
+function lgListHTML() {
+  const rader = Object.entries(lg.rader).map(([k, r]) => ({...r, k}))
+    .sort((a, b) => String(a.namn).localeCompare(String(b.namn), "sv", {sensitivity: "base"}));
+  if (!rader.length) return `<div class="inv-empty">Inget räknat ännu. Skriv ett artikelnummer ovan för att börja.</div>`;
+  return rader.map(r => `
+    <div class="inv-row done">
+      <div>
+        <div class="inv-nm">${invEsc(r.namn)}${r.utanfor ? `<span class="inv-tag">Ny</span>` : (r.gemensam ? `<span class="inv-tag">Företag saknas</span>` : "")}</div>
+        <div class="inv-an">Art.nr ${invEsc(r.artnr)}</div>
+        <div class="inv-pr">${invEsc(invKr(r.pris))} st · ${invEsc(invKr((Number(r.antal) || 0) * (Number(r.pris) || 0)))} totalt</div>
+      </div>
+      <div class="inv-ctl">
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="inv-bt inv-mi" onclick="lgJust('${invEsc(r.k)}',-1)" aria-label="Minska ${invEsc(r.namn)}">−</button>
+          <span class="lg-n">${invEsc(invNum(r.antal))}</span>
+          <button class="inv-bt inv-pl" onclick="lgJust('${invEsc(r.k)}',1)" aria-label="Öka ${invEsc(r.namn)}">+</button>
+        </div>
+        <button class="inv-rm" onclick="lgTa('${invEsc(r.k)}')">🗑 Ta bort</button>
+      </div>
+    </div>`).join("");
+}
+function lgPaintList() {
+  const box = document.getElementById("lg-list"); if (box) box.innerHTML = lgListHTML();
+  const s = document.getElementById("lg-sum");
+  if (s) {
+    const r = Object.values(lg.rader);
+    const st = r.reduce((a, x) => a + (Number(x.antal) || 0), 0);
+    const kr = r.reduce((a, x) => a + (Number(x.antal) || 0) * (Number(x.pris) || 0), 0);
+    s.textContent = `${r.length} ${r.length === 1 ? "artikel" : "artiklar"} · ${invNum(invRound(st))} st · ${invKr(kr)}`;
+  }
+}
+function renderLagerInv(app) {
+  invStyle();
+  if (!lgReady()) { lgLoad(); }
+  const avdNamn = (LG_AVD.find(a => a.id === lgAvd) || {}).namn || lgAvd;
+  const tillbaka = isInventeringOnly()
+    ? `<button class="inv-out" onclick="activeView='inventering';lgSig=null;render();window.scrollTo(0,0)">← Min bil</button>`
+    : `<button class="inv-out" onclick="activeView='lager';upHome=true;lgSig=null;render();window.scrollTo(0,0)">← Tillbaka</button>`;
+  const flikar = `<div class="lg-tabs">${LG_AVD.map(a => `<button class="lg-tab${a.id === lgAvd ? " on" : ""}" onclick="lgByt('${a.id}')">${a.namn}</button>`).join("")}</div>`;
+  const huvud = n => `<div class="inv-hd"><div class="k">LagerApp · Lagerinventering</div><h1>${invEsc(avdNamn)}</h1><div class="n">${n}</div>${tillbaka}</div>${flikar}`;
+  const sig = (currentUser ? currentUser.uid : "") + "|" + lgAvd + "|" + (lgReady() ? "klar" : "laddar");
+  if (sig === lgSig && document.getElementById("lg")) return;
+  lgSig = sig;
+  if (!lgReady()) { app.innerHTML = `<div class="inv" id="lg">${huvud("Laddar…")}</div>`; return; }
+  if (lg.err || !lg.tid) {
+    app.innerHTML = `<div class="inv" id="lg">${huvud(invEsc(lg.err || "Ingen inventering pågår"))}</div>`;
+    return;
+  }
+  app.innerHTML = `
+  <div class="inv" id="lg">
+    ${huvud(invEsc(lg.tnamn) + (invIsTest() ? " · testkonto" : ""))}
+    <div class="inv-sok">
+      <label for="lg-q">Artikelnummer</label>
+      <input id="lg-q" type="search" placeholder="skriv art.nr, t.ex. 432731177" autocomplete="off" enterkeyhint="search">
+      <div class="lg-kat">${Object.keys(lg.egna || {}).length} delar på ${invEsc(avdNamn)} + ${Object.keys(lg.kat).length - Object.keys(lg.egna || {}).length} utan känt företag (söks i alla flikar)</div>
+    </div>
+    <div id="lg-traff"></div>
+    <div class="inv-sec open" style="margin-top:14px">
+      <div class="inv-sh" style="cursor:default"><span><b>Räknat i lagret</b></span><span id="lg-sum"></span></div>
+      <div class="inv-rows" id="lg-list"></div>
+    </div>
+    <div class="inv-foot">LagerApp ${APP_VERSION} — utvecklad av Jesper Franzen</div>
+  </div>`;
+  lgPaintList();
+  const q = document.getElementById("lg-q");
+  q.addEventListener("input", lgSok);
+  q.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    lgSok();
+    if (lgTraff && !lgTraff.flera) { const a = document.getElementById("lg-antal"); if (a) { a.focus(); a.select(); } }
+  });
+}
+
 // Startsidan (förslag B): tre stora knappar. Inventeringens förlopp läses ur telefonens localStorage (samma som vyn).
 function upHomeGo(tab) { upHome = false; upTab = tab; upSearch = ""; render(); window.scrollTo(0, 0); }
 function upHomeHTML() {
@@ -1768,7 +2010,8 @@ function anvVy() {
   // inventeringen eller uppslaget — vyn byts aldrig, den renderas direkt. Utan detta räknades
   // teknikerna som lager-användare (Fredrik och Dan 2026-12-10).
   let vy;
-  if (isInventeringOnly() || (activeView === "inventering" && invHasTab())) vy = "inventering";
+  if (activeView === "lagerinv" && isLagerInv()) vy = "lagerinv_" + lgAvd;
+  else if (isInventeringOnly() || (activeView === "inventering" && invHasTab())) vy = "inventering";
   else if (isUppslagOnly()) vy = "uppslag_" + upTab;
   else vy = activeView === "uppslag" ? "uppslag_" + upTab : activeView;
   if (vy === anvSisteVy) return;
@@ -2579,6 +2822,8 @@ function render() {
   if (!currentUser) { renderLogin(); return; }
   anvVy();
   const app = document.getElementById("app");
+  if (activeView === "lagerinv" && isLagerInv()) { renderLagerInv(app); return; }
+  if (activeView === "lagerinv") activeView = "lager";
   if (isInventeringOnly() || (activeView === "inventering" && invHasTab())) { renderInventering(app); return; }
   if (activeView === "inventering") activeView = "lager";
   const uppslagOnly = isUppslagOnly();
@@ -2624,7 +2869,7 @@ function render() {
     <div class="header">
       <div class="header-top">
         <div>
-          <h1>📦 Lager v4.49</h1>
+          <h1>📦 Lager v4.50</h1>
           <div class="subtitle">${totalItems} artiklar${lowItems.length > 0 && viewMode === "dashboard" ? ` • ${lowItems.length} behöver beställas` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
@@ -2639,6 +2884,7 @@ function render() {
         ${canSeeService ? `<button class="dept-tab ${activeView === "service" ? "active" : ""}" onclick="activeView='service';render()" style="border-bottom-color:${activeView === 'service' ? 'var(--green)' : 'transparent'}; ${activeView === 'service' ? 'color:var(--green)' : ''}">🔧 Service</button>` : ''}
         ${canViewBilar ? `<button class="dept-tab ${activeView === "bilar" ? "active" : ""}" onclick="activeView='bilar';activeBil=null;render()" style="border-bottom-color:${activeView === 'bilar' ? '#60a5fa' : 'transparent'}; ${activeView === 'bilar' ? 'color:#60a5fa' : ''}">🚗 Bilar</button>` : ''}
         ${invHasTab() ? `<button class="dept-tab ${activeView === "inventering" ? "active" : ""}" onclick="activeView='inventering';render();window.scrollTo(0,0)" style="grid-column:1/-1;border-bottom-color:${activeView === 'inventering' ? 'var(--accent)' : 'transparent'}">📋 Inventering</button>` : ''}
+        ${isLagerInv() ? `<button class="dept-tab" onclick="activeView='lagerinv';lgSig=null;render();window.scrollTo(0,0)" style="grid-column:1/-1;border-bottom-color:transparent">🏭 Lagerinventering</button>` : ''}
       </div>
       ${activeView === "lager" ? `<div class="dept-tabs">
         ${DEPARTMENTS.map(d => `<button class="dept-tab ${activeDept === d.id ? "active" : ""}" onclick="switchDept('${d.id}')">${d.name}</button>`).join("")}

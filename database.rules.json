@@ -125,6 +125,21 @@
           }
         }
       }
+    },
+    "lagerinv": {
+      "katalog": {
+        ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists()",
+        ".write": "auth != null && root.child('allowedUsers').child(auth.uid).child('role').val() === 'admin'"
+      },
+      "data": {
+        "$tid": {
+          "$avd": {
+            ".read": "auth != null && root.child('allowedUsers').child(auth.uid).exists()",
+            ".write": "auth != null && root.child('allowedUsers').child(auth.uid).exists() && root.child('inventering').child('tillfallen').child($tid).child('status').val() === 'aktiv'",
+            ".validate": "$avd.matches(/^[a-z]+(-test)?$/)"
+          }
+        }
+      }
     }
   }
 }
