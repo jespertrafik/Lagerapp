@@ -1,4 +1,4 @@
-<!-- v4.50 -->
+<!-- v4.51 -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Lager v4.50</title>
+  <title>Lager v4.51</title>
   <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGFnZXIiLCJzaG9ydF9uYW1lIjoiTGFnZXIiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBhMGEwYSIsInRoZW1lX2NvbG9yIjoiIzBhMGEwYSJ9">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -449,7 +449,7 @@ const firebaseConfig = {
   appId: "1:477506805829:web:a4e56c05c7972be952432c"
 };
 
-const APP_VERSION = "v4.50";
+const APP_VERSION = "v4.51";
 
 // Telegram-notiserna är borttagna 2026-12-10. Bot-token låg i klartext här och därmed på publika
 // nätet — allt i den här filen är läsbart för vem som helst. Token var redan återkallad (401).
@@ -1034,6 +1034,8 @@ function laddaProfiler() {
       ORDER_EMAILS = p.order || [];
       BESTALL_EMAILS = p.bestallning || [];
       LAGERINV_EMAILS = p.lagerInv || [];
+      LAGERINV_ONLY_EMAILS = p.lagerInvOnly || [];
+      LAGERINV_AVD = p.lagerInvAvd || {};
       INV_CARS = p.invCars || {};
       INV_BIL_SIDA = p.bilSida || {};
       INV_SIDA = p.sida || {};
@@ -1725,18 +1727,38 @@ function invFilter(e) {
 // Räkningen sparas i lagerinv/data/<tillfälle>/<avdelning>. Saldot i departments/ rörs ALDRIG
 // härifrån — vad som ska hända med det bestämmer Jesper när han sett vyn.
 let LAGERINV_EMAILS = [];
-function isLagerInv() { return !!currentUser && LAGERINV_EMAILS.includes((currentUser.email || "").toLowerCase()); }
-const LG_AVD = [{id: "vitvaror", namn: "Vitvaror"}, {id: "tvattstuga", namn: "Tvätt"}, {id: "storkok", namn: "Storkök"}];
-let lgAvd = "vitvaror";
+function isLagerInv() { return !!currentUser && (LAGERINV_EMAILS.includes((currentUser.email || "").toLowerCase()) || isLagerInvOnly()); }
+// Konton som BARA ser lagerinventeringen — ingen bil, ingen meny, inget annat (Jesper 2026-12-16).
+let LAGERINV_ONLY_EMAILS = [];
+function isLagerInvOnly() { return !!currentUser && LAGERINV_ONLY_EMAILS.includes((currentUser.email || "").toLowerCase()); }
+const LG_NAMN = {vitvaror: "Vitvaror", tvattstuga: "Tvätt", storkok: "Storkök"};
+const LG_ALLA = ["vitvaror", "tvattstuga", "storkok"];
+// Vilka avdelningar varje konto får räkna, i den ordning flikarna ska stå. Lars Borg räknar tvätt
+// och vitvaror, Tobias och Fredrik bara storkök (Jesper 2026-12-16). Saknas kontot: alla tre.
+// Nycklarna är mejladresser med punkter ersatta av _, precis som invCars.
+let LAGERINV_AVD = {};
+function lgAvdLista() {
+  const egna = currentUser ? LAGERINV_AVD[profKey(currentUser.email)] : null;
+  const lista = (Array.isArray(egna) ? egna : LG_ALLA).filter(a => LG_ALLA.includes(a));
+  return lista.length ? lista : LG_ALLA;
+}
+let lgAvd = null;
 let lg = null;          // {avd, laddar, tid, tnamn, kat, rader, err}
 let lgTraff = null;     // aktuell sökträff: {artnr, namn, pris, marke, maskin, ny}
 let lgSig = null;
 
+// Håller lgAvd inom det kontot får se, och väljer första tillåtna flik som startläge.
+function lgNorm() {
+  const lista = lgAvdLista();
+  if (!lgAvd || !lista.includes(lgAvd)) lgAvd = lista[0];
+  return lgAvd;
+}
 function lgAvdKey() { return lgAvd + (invIsTest() ? "-test" : ""); }
 function lgPath() { return "lagerinv/data/" + lg.tid + "/" + lgAvdKey(); }
 function lgKey(a) { return String(a || "").trim().toUpperCase().replace(/[.#$/\[\]]/g, "_").slice(0, 200); }
 function lgReady() { return !!lg && !lg.laddar && lg.avd === lgAvd; }
 function lgLoad() {
+  lgNorm();
   if (lg && lg.avd === lgAvd) return;
   const me = lg = {avd: lgAvd, laddar: true, rader: {}, kat: {}};
   db.ref("inventering/aktiv").once("value").then(s => {
@@ -1761,7 +1783,10 @@ function lgLoad() {
   }).catch(e => { me.err = e.message || String(e); })
     .then(() => { me.laddar = false; if (lg === me) { lgSig = null; render(); } });
 }
-function lgByt(avd) { lgAvd = avd; lgTraff = null; lg = null; lgSig = null; render(); window.scrollTo(0, 0); }
+function lgByt(avd) {
+  if (!lgAvdLista().includes(avd)) return;
+  lgAvd = avd; lgTraff = null; lg = null; lgSig = null; render(); window.scrollTo(0, 0);
+}
 
 // Sökning: exakt art.nr först, annars delsträng i art.nr eller namn. Tomt fält nollställer träffen.
 function lgSok() {
@@ -1805,7 +1830,7 @@ function lgTraffHTML() {
     <div class="lg-hn">${invEsc(d.namn)}${d.gemensam ? `<span class="inv-tag">Företag saknas</span>` : ""}</div>
     <div class="lg-hm">Art.nr ${invEsc(d.artnr)}${d.marke ? " · " + invEsc(d.marke) : ""} · ${invEsc(invKr(d.pris))} st</div>
     ${d.maskin ? `<div class="lg-hk">${invEsc(d.maskin)}</div>` : ""}
-    ${d.gemensam ? `<div class="lg-hg">Ingen avdelning bestämd. Räknar du in den här hamnar den på ${invEsc((LG_AVD.find(a => a.id === lgAvd) || {}).namn || lgAvd)}.</div>` : ""}
+    ${d.gemensam ? `<div class="lg-hg">Ingen avdelning bestämd. Räknar du in den här hamnar den på ${invEsc(LG_NAMN[lgAvd] || lgAvd)}.</div>` : ""}
     ${finns ? `<div class="lg-hr">Redan räknad: ${invEsc(invNum(finns.antal))} st — nytt antal ersätter.</div>` : ""}
     <div class="lg-ha"><label class="lg-lb">Antal<input id="lg-antal" inputmode="decimal" value="${finns ? invEsc(invNum(finns.antal)) : "1"}"></label>
     <button class="inv-kl lg-add" onclick="lgAdd()">${finns ? "Uppdatera" : "Lägg till"}</button></div>
@@ -1888,12 +1913,18 @@ function lgPaintList() {
 }
 function renderLagerInv(app) {
   invStyle();
+  lgNorm();
   if (!lgReady()) { lgLoad(); }
-  const avdNamn = (LG_AVD.find(a => a.id === lgAvd) || {}).namn || lgAvd;
-  const tillbaka = isInventeringOnly()
-    ? `<button class="inv-out" onclick="activeView='inventering';lgSig=null;render();window.scrollTo(0,0)">← Min bil</button>`
-    : `<button class="inv-out" onclick="activeView='lager';upHome=true;lgSig=null;render();window.scrollTo(0,0)">← Tillbaka</button>`;
-  const flikar = `<div class="lg-tabs">${LG_AVD.map(a => `<button class="lg-tab${a.id === lgAvd ? " on" : ""}" onclick="lgByt('${a.id}')">${a.namn}</button>`).join("")}</div>`;
+  const avdNamn = LG_NAMN[lgAvd] || lgAvd;
+  // Lagerinventering-only: ingen väg till bilen eller menyn, bara utloggning för Jespers konton.
+  const tillbaka = isLagerInvOnly()
+    ? (invCanLogout() ? `<button class="inv-out" onclick="doLogout()">Logga ut</button>` : "")
+    : (isInventeringOnly()
+      ? `<button class="inv-out" onclick="activeView='inventering';lgSig=null;render();window.scrollTo(0,0)">← Min bil</button>`
+      : `<button class="inv-out" onclick="activeView='lager';upHome=true;lgSig=null;render();window.scrollTo(0,0)">← Tillbaka</button>`);
+  const lista = lgAvdLista();
+  // En enda avdelning behöver ingen flikrad — då är rubriken redan svaret.
+  const flikar = lista.length < 2 ? "" : `<div class="lg-tabs" style="grid-template-columns:repeat(${lista.length},1fr)">${lista.map(a => `<button class="lg-tab${a === lgAvd ? " on" : ""}" onclick="lgByt('${a}')">${invEsc(LG_NAMN[a] || a)}</button>`).join("")}</div>`;
   const huvud = n => `<div class="inv-hd"><div class="k">LagerApp · Lagerinventering</div><h1>${invEsc(avdNamn)}</h1><div class="n">${n}</div>${tillbaka}</div>${flikar}`;
   const sig = (currentUser ? currentUser.uid : "") + "|" + lgAvd + "|" + (lgReady() ? "klar" : "laddar");
   if (sig === lgSig && document.getElementById("lg")) return;
@@ -2010,7 +2041,7 @@ function anvVy() {
   // inventeringen eller uppslaget — vyn byts aldrig, den renderas direkt. Utan detta räknades
   // teknikerna som lager-användare (Fredrik och Dan 2026-12-10).
   let vy;
-  if (activeView === "lagerinv" && isLagerInv()) vy = "lagerinv_" + lgAvd;
+  if (isLagerInvOnly() || (activeView === "lagerinv" && isLagerInv())) vy = "lagerinv_" + lgNorm();
   else if (isInventeringOnly() || (activeView === "inventering" && invHasTab())) vy = "inventering";
   else if (isUppslagOnly()) vy = "uppslag_" + upTab;
   else vy = activeView === "uppslag" ? "uppslag_" + upTab : activeView;
@@ -2822,6 +2853,8 @@ function render() {
   if (!currentUser) { renderLogin(); return; }
   anvVy();
   const app = document.getElementById("app");
+  // Lagerinventering-only går före allt annat: kontot ska inte kunna hamna i en bil eller i menyn.
+  if (isLagerInvOnly()) { renderLagerInv(app); return; }
   if (activeView === "lagerinv" && isLagerInv()) { renderLagerInv(app); return; }
   if (activeView === "lagerinv") activeView = "lager";
   if (isInventeringOnly() || (activeView === "inventering" && invHasTab())) { renderInventering(app); return; }
@@ -2869,7 +2902,7 @@ function render() {
     <div class="header">
       <div class="header-top">
         <div>
-          <h1>📦 Lager v4.50</h1>
+          <h1>📦 Lager v4.51</h1>
           <div class="subtitle">${totalItems} artiklar${lowItems.length > 0 && viewMode === "dashboard" ? ` • ${lowItems.length} behöver beställas` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
