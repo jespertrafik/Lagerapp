@@ -1,4 +1,4 @@
-<!-- v4.55 -->
+<!-- v4.56 -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Lager v4.55</title>
+  <title>Lager v4.56</title>
   <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGFnZXIiLCJzaG9ydF9uYW1lIjoiTGFnZXIiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBhMGEwYSIsInRoZW1lX2NvbG9yIjoiIzBhMGEwYSJ9">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -449,7 +449,7 @@ const firebaseConfig = {
   appId: "1:477506805829:web:a4e56c05c7972be952432c"
 };
 
-const APP_VERSION = "v4.55";
+const APP_VERSION = "v4.56";
 
 // Telegram-notiserna är borttagna 2026-12-10. Bot-token låg i klartext här och därmed på publika
 // nätet — allt i den här filen är läsbart för vem som helst. Token var redan återkallad (401).
@@ -1333,6 +1333,7 @@ function invStyle() {
 .lg-lb input{font-size:17px;padding:10px 12px;border:1px solid var(--i-line);border-radius:10px;background:var(--i-bg);color:var(--i-ink);min-height:48px;width:100%}
 .lg-ha .lg-lb{width:96px;flex:0 0 auto}
 .lg-ha .lg-lb input{text-align:center}
+.lg-edit{grid-column:1/-1;margin-top:10px;padding-top:10px;border-top:1px solid var(--i-line);display:flex;flex-direction:column;gap:8px}
 .lg-add{flex:1 1 auto;min-height:48px;padding:0 16px;border-radius:10px;font:inherit;font-size:18px;font-weight:600;cursor:pointer}
 .lg-many{margin:12px 14px;background:var(--i-card);border:1px solid var(--i-line);border-radius:14px;padding:10px 12px}
 .lg-mh{font-size:15px;color:var(--i-dim);font-weight:600;padding:4px 2px 8px}
@@ -1758,6 +1759,7 @@ let lgAvd = null;
 let lg = null;          // {avd, laddar, tid, tnamn, kat, rader, err}
 let lgTraff = null;     // aktuell sökträff: {artnr, namn, pris, marke, maskin, ny}
 let lgSig = null;
+let lgEdit = null;      // nyckeln på raden som redigeras, en i taget
 
 // Håller lgAvd inom det kontot får se, och väljer första tillåtna flik som startläge.
 function lgNorm() {
@@ -1892,6 +1894,26 @@ function lgJust(k, delta) {
   db.ref(lgPath() + "/" + k).set(ny).catch(e => invToast("Kunde inte spara: " + (e.message || e)));
   lgPaintList(); lgPaintTraff();
 }
+// Rätta en räknad rad: namn, pris och märke. Antalet ändras med +/- som förut.
+// Priset får en egen källa så att det syns efteråt att det är handpåläggning (Jesper 2026-12-23).
+function lgRed(k) { lgEdit = (lgEdit === k ? null : k); lgPaintList(); }
+function lgSpara(k) {
+  if (!lgReady() || !lg.tid) return;
+  const r = lg.rader[k]; if (!r) return;
+  const namn = String((document.getElementById("lg-e-namn") || {}).value || "").trim();
+  if (!namn) { invToast("Skriv vad delen heter"); return; }
+  const pris = invParse((document.getElementById("lg-e-pris") || {}).value);
+  const marke = String((document.getElementById("lg-e-marke") || {}).value || "").trim();
+  const ny = {...r, namn, pris: Number.isFinite(pris) ? pris : 0, tid: Date.now(), av: currentUser.email};
+  if (marke) ny.marke = marke; else delete ny.marke;
+  if ((Number(r.pris) || 0) !== ny.pris) {
+    ny.prisKalla = "Ändrat i appen av " + currentUser.email + " " + new Date().toISOString().slice(0, 10);
+  }
+  lg.rader = {...lg.rader, [k]: ny};
+  db.ref(lgPath() + "/" + k).set(ny).catch(e => invToast("Kunde inte spara: " + (e.message || e)));
+  lgEdit = null; lgPaintList();
+  invToast(namn + " sparad");
+}
 function lgListHTML() {
   const rader = Object.entries(lg.rader).map(([k, r]) => ({...r, k}))
     .sort((a, b) => String(a.namn).localeCompare(String(b.namn), "sv", {sensitivity: "base"}));
@@ -1909,8 +1931,23 @@ function lgListHTML() {
           <span class="lg-n">${invEsc(invNum(r.antal))}</span>
           <button class="inv-bt inv-pl" onclick="lgJust('${invEsc(r.k)}',1)" aria-label="Öka ${invEsc(r.namn)}">+</button>
         </div>
-        <button class="inv-rm" onclick="lgTa('${invEsc(r.k)}')">🗑 Ta bort</button>
+        <div style="display:flex;gap:6px">
+          <button class="inv-rm" onclick="lgRed('${invEsc(r.k)}')" style="background:var(--bg2)">✏️ Ändra</button>
+          <button class="inv-rm" onclick="lgTa('${invEsc(r.k)}')">🗑 Ta bort</button>
+        </div>
       </div>
+      ${lgEdit === r.k ? `
+      <div class="lg-edit">
+        <label class="lg-lb">Delnamn<input id="lg-e-namn" autocomplete="off" value="${invEsc(r.namn || "")}"></label>
+        <div style="display:flex;gap:6px">
+          <label class="lg-lb" style="flex:1">Pris/st<input id="lg-e-pris" inputmode="decimal" value="${invEsc(r.pris || "")}"></label>
+          <label class="lg-lb" style="flex:1">Märke<input id="lg-e-marke" autocomplete="off" value="${invEsc(r.marke || "")}"></label>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="inv-kl lg-add" style="flex:1" onclick="lgSpara('${invEsc(r.k)}')">Spara</button>
+          <button class="inv-rm" style="flex:0" onclick="lgEdit=null;lgPaintList()">Avbryt</button>
+        </div>
+      </div>` : ""}
     </div>`).join("");
 }
 function lgPaintList() {
@@ -2937,7 +2974,7 @@ function render() {
     <div class="header">
       <div class="header-top">
         <div>
-          <h1>📦 Lager v4.55</h1>
+          <h1>📦 Lager v4.56</h1>
           <div class="subtitle">${totalItems} artiklar${lowItems.length > 0 && viewMode === "dashboard" ? ` • ${lowItems.length} behöver beställas` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
