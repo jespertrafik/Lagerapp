@@ -1,4 +1,4 @@
-<!-- v4.53 -->
+<!-- v4.54 -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Lager v4.53</title>
+  <title>Lager v4.54</title>
   <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGFnZXIiLCJzaG9ydF9uYW1lIjoiTGFnZXIiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBhMGEwYSIsInRoZW1lX2NvbG9yIjoiIzBhMGEwYSJ9">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -449,7 +449,7 @@ const firebaseConfig = {
   appId: "1:477506805829:web:a4e56c05c7972be952432c"
 };
 
-const APP_VERSION = "v4.53";
+const APP_VERSION = "v4.54";
 
 // Telegram-notiserna är borttagna 2026-12-10. Bot-token låg i klartext här och därmed på publika
 // nätet — allt i den här filen är läsbart för vem som helst. Token var redan återkallad (401).
@@ -2311,6 +2311,18 @@ async function toggleServiceView(uid) {
   showToast(newVal ? "Servicechef-vy aktiverad" : "Servicechef-vy avstängd");
 }
 
+// Admin-knapp: lägger kontot i config/profiler/lagerAvd = ["vitvaror"], eller tar bort det (Jesper 2026-12-23).
+function toggleVitvarorOnly(uid) {
+  const u = allowedUsers[uid];
+  if (!isAdmin || !u || !u.email || u.role === "admin") return;
+  const k = profKey(u.email), pa = !Array.isArray(LAGER_AVD[k]);
+  db.ref("config/profiler/lagerAvd/" + k).set(pa ? ["vitvaror"] : null).then(() => {
+    if (pa) LAGER_AVD[k] = ["vitvaror"]; else delete LAGER_AVD[k];
+    showToast(pa ? `${u.email} ser nu bara Vitvaror-lagret` : `${u.email} ser hela appen igen`);
+    render();
+  }).catch(e => showToast("Kunde inte spara: " + (e.message || e)));
+}
+
 async function toggleServiceRole(uid) {
   const user = allowedUsers[uid];
   if (!user || user.role === "admin") return;
@@ -2925,7 +2937,7 @@ function render() {
     <div class="header">
       <div class="header-top">
         <div>
-          <h1>📦 Lager v4.53</h1>
+          <h1>📦 Lager v4.54</h1>
           <div class="subtitle">${totalItems} artiklar${lowItems.length > 0 && viewMode === "dashboard" ? ` • ${lowItems.length} behöver beställas` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
@@ -3642,6 +3654,7 @@ function render() {
         <div style="display:flex;gap:6px">
           ${u.role === "admin" && uid === currentUser?.uid ? `<button class="admin-remove" style="background:${u.serviceView?'var(--accent)':'var(--bg2)'};color:${u.serviceView?'#fff':'var(--text)'}" onclick="toggleServiceView('${uid}')" title="${u.serviceView?'Stäng av servicechef-vy':'Aktivera servicechef-vy'}">🔧</button>` : ""}
           ${u.role !== "admin" ? `<button class="admin-remove" style="background:${u.role==='service'?'var(--accent)':'var(--bg2)'};color:${u.role==='service'?'#fff':'var(--text)'}" onclick="toggleServiceRole('${uid}')" title="${u.role==='service'?'Gör till vanlig användare':'Gör till servicechef'}">🔧</button>` : ""}
+          ${u.role !== "admin" ? (() => { const vv = Array.isArray(LAGER_AVD[profKey(u.email)]); return `<button class="admin-remove" style="background:${vv?'var(--accent)':'var(--bg2)'};color:${vv?'#fff':'var(--text)'}" onclick="toggleVitvarorOnly('${uid}')" title="${vv?'Visa hela appen igen':'Bara Vitvaror-lagret'}">🧊 Vitvaror</button>`; })() : ""}
           ${u.role !== "admin" ? `<button class="admin-remove" onclick="removeAllowedUser('${uid}')">Ta bort</button>` : ""}
         </div>
       </div>`;
