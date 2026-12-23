@@ -1,4 +1,4 @@
-<!-- v4.52 -->
+<!-- v4.53 -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Lager v4.52</title>
+  <title>Lager v4.53</title>
   <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGFnZXIiLCJzaG9ydF9uYW1lIjoiTGFnZXIiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBhMGEwYSIsInRoZW1lX2NvbG9yIjoiIzBhMGEwYSJ9">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -449,7 +449,7 @@ const firebaseConfig = {
   appId: "1:477506805829:web:a4e56c05c7972be952432c"
 };
 
-const APP_VERSION = "v4.52";
+const APP_VERSION = "v4.53";
 
 // Telegram-notiserna är borttagna 2026-12-10. Bot-token låg i klartext här och därmed på publika
 // nätet — allt i den här filen är läsbart för vem som helst. Token var redan återkallad (401).
@@ -1014,6 +1014,17 @@ let BILAR_NO_EDIT_EMAILS = [];
 let UPPSLAG_ONLY_EMAILS = [];
 let ORDER_EMAILS = [];
 let BESTALL_EMAILS = [];
+// Profiler som BARA ser Lager-vyn, och där bara de avdelningar som står i listan — t.ex.
+// {"lasse_mustonen@bravida_se": ["vitvaror"]} (Jesper 2026-12-23). Ingen meny, inga andra vyer.
+// Nycklarna är mejladresser med punkter ersatta av _, precis som invCars. OBS: endast UI.
+let LAGER_AVD = {};
+function lagerAvdLista() {
+  if (!currentUser) return null;
+  const l = LAGER_AVD[profKey(currentUser.email)];
+  if (!Array.isArray(l)) return null;
+  const ok = l.filter(a => DEPARTMENTS.some(d => d.id === a));
+  return ok.length ? ok : null;
+}
 let showBestall = false, bestallData = null, bestallLaddar = false;
 // Laddas efter att medlemskapet bekräftats, innan appen ritas. Misslyckas den renderas inget alls —
 // med tomma listor skulle begränsade profiler annars få se mer än de ska.
@@ -1033,6 +1044,7 @@ function laddaProfiler() {
       INV_TEST_EMAILS = p.invTest || [];
       ORDER_EMAILS = p.order || [];
       BESTALL_EMAILS = p.bestallning || [];
+      LAGER_AVD = p.lagerAvd || {};
       LAGERINV_EMAILS = p.lagerInv || [];
       LAGERINV_ONLY_EMAILS = p.lagerInvOnly || [];
       LAGERINV_AVD = p.lagerInvAvd || {};
@@ -2213,6 +2225,8 @@ function initDB() {
     });
     return;
   }
+  const egnaAvd = lagerAvdLista();
+  if (egnaAvd && !egnaAvd.includes(activeDept)) activeDept = egnaAvd[0];
   listenToDept(activeDept);
   listenToVP();
   listenToServiceAreas();
@@ -2385,6 +2399,8 @@ function listenToDept(dept) {
 }
 
 function switchDept(dept) {
+  const egna = lagerAvdLista();
+  if (egna && !egna.includes(dept)) dept = egna[0];
   activeDept = dept; activeBrand = "Alla"; search = ""; showAddForm = false;
   listenToDept(dept);
 }
@@ -2861,6 +2877,12 @@ function render() {
   if (isInventeringOnly() || (activeView === "inventering" && invHasTab())) { renderInventering(app); return; }
   if (activeView === "inventering") activeView = "lager";
   const uppslagOnly = isUppslagOnly();
+  const lagerAvd = uppslagOnly ? null : lagerAvdLista();
+  if (lagerAvd) {
+    activeView = "lager";
+    showSettings = false; showAdmin = false; showLog = false; showComputerLoan = false; showOrderCart = false; showAnv = false;
+    if (!lagerAvd.includes(activeDept)) { switchDept(lagerAvd[0]); return; }
+  }
   if (uppslagOnly) {
     activeView = "uppslag";
     showSettings = false; showAdmin = false; showLog = false; showComputerLoan = false; showOrderCart = false; showAnv = false;
@@ -2896,14 +2918,14 @@ function render() {
         ${isAdmin ? `<button class="small-btn" onclick="showAdmin=true;render()">👥 Användare${Object.keys(accessRequests).length ? ` <span style="background:#e74c3c;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:2px">${Object.keys(accessRequests).length}</span>` : ''}</button>` : ''}
         ${BESTALL_EMAILS.includes((currentUser.email || "").toLowerCase()) ? `<button class="small-btn" onclick="oppnaBestallning()">🛒 Att beställa</button>` : ''}
         <button class="small-btn" onclick="showSettings=true;render()">⚙️ Byt utseende</button>
-        <button class="small-btn" onclick="showComputerLoan=true;render()">Datorlån</button>
+        ${lagerAvd ? '' : `<button class="small-btn" onclick="showComputerLoan=true;render()">Datorlån</button>`}
         <button class="small-btn" onclick="doLogout()">Logga ut</button>
       </div>
     </div>
     <div class="header">
       <div class="header-top">
         <div>
-          <h1>📦 Lager v4.52</h1>
+          <h1>📦 Lager v4.53</h1>
           <div class="subtitle">${totalItems} artiklar${lowItems.length > 0 && viewMode === "dashboard" ? ` • ${lowItems.length} behöver beställas` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
@@ -2911,7 +2933,7 @@ function render() {
           <button class="theme-toggle" onclick="toggleTheme()" title="Växla ljust/mörkt tema">${document.body.classList.contains('light-mode') ? '🌙' : '☀️'}</button>
         </div>
       </div>
-      <div class="dept-tabs view-tabs" style="flex-wrap:wrap">
+      ${lagerAvd ? "" : `<div class="dept-tabs view-tabs" style="flex-wrap:wrap">
         <button class="dept-tab ${activeView === "lager" ? "active" : ""}" onclick="activeView='lager';render()" style="border-bottom-color:${activeView === 'lager' ? 'var(--accent)' : 'transparent'}">📦 Lager</button>
         <button class="dept-tab ${activeView === "felkoder" ? "active" : ""}" onclick="activeView='felkoder';render()" style="border-bottom-color:${activeView === 'felkoder' ? 'var(--red)' : 'transparent'}; ${activeView === 'felkoder' ? 'color:var(--red)' : ''}">🔧 Felkoder</button>
         <button class="dept-tab ${activeView === "uppslag" ? "active" : ""}" onclick="activeView='uppslag';render()" style="border-bottom-color:${activeView === 'uppslag' ? 'var(--accent)' : 'transparent'}">🔎 Uppslag</button>
@@ -2919,9 +2941,9 @@ function render() {
         ${canViewBilar ? `<button class="dept-tab ${activeView === "bilar" ? "active" : ""}" onclick="activeView='bilar';activeBil=null;render()" style="border-bottom-color:${activeView === 'bilar' ? '#60a5fa' : 'transparent'}; ${activeView === 'bilar' ? 'color:#60a5fa' : ''}">🚗 Bilar</button>` : ''}
         ${invHasTab() ? `<button class="dept-tab ${activeView === "inventering" ? "active" : ""}" onclick="activeView='inventering';render();window.scrollTo(0,0)" style="grid-column:1/-1;border-bottom-color:${activeView === 'inventering' ? 'var(--accent)' : 'transparent'}">📋 Inventering</button>` : ''}
         ${isLagerInv() ? `<button class="dept-tab" onclick="activeView='lagerinv';lgSig=null;render();window.scrollTo(0,0)" style="grid-column:1/-1;border-bottom-color:transparent">🏭 Lagerinventering</button>` : ''}
-      </div>
-      ${activeView === "lager" ? `<div class="dept-tabs">
-        ${DEPARTMENTS.map(d => `<button class="dept-tab ${activeDept === d.id ? "active" : ""}" onclick="switchDept('${d.id}')">${d.name}</button>`).join("")}
+      </div>`}
+      ${activeView === "lager" && (!lagerAvd || lagerAvd.length > 1) ? `<div class="dept-tabs">
+        ${DEPARTMENTS.filter(d => !lagerAvd || lagerAvd.includes(d.id)).map(d => `<button class="dept-tab ${activeDept === d.id ? "active" : ""}" onclick="switchDept('${d.id}')">${d.name}</button>`).join("")}
       </div>` : ""}
     </div>`;
   if (uppslagOnly) {
