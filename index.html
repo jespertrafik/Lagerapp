@@ -1,4 +1,4 @@
-<!-- v4.56 -->
+<!-- v4.57 -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Lager v4.56</title>
+  <title>Lager v4.57</title>
   <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGFnZXIiLCJzaG9ydF9uYW1lIjoiTGFnZXIiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBhMGEwYSIsInRoZW1lX2NvbG9yIjoiIzBhMGEwYSJ9">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -449,7 +449,7 @@ const firebaseConfig = {
   appId: "1:477506805829:web:a4e56c05c7972be952432c"
 };
 
-const APP_VERSION = "v4.56";
+const APP_VERSION = "v4.57";
 
 // Telegram-notiserna är borttagna 2026-12-10. Bot-token låg i klartext här och därmed på publika
 // nätet — allt i den här filen är läsbart för vem som helst. Token var redan återkallad (401).
@@ -1989,11 +1989,11 @@ function renderLagerInv(app) {
     <div class="inv-sok">
       <label for="lg-q">Artikelnummer</label>
       <input id="lg-q" type="search" placeholder="skriv art.nr, t.ex. 432731177" autocomplete="off" enterkeyhint="search">
-      <div class="lg-kat">${Object.keys(lg.egna || {}).length} delar på ${invEsc(avdNamn)} + ${Object.keys(lg.kat).length - Object.keys(lg.egna || {}).length} utan känt företag (söks i alla flikar)</div>
+      <div class="lg-kat">Sökbara art.nr: ${Object.keys(lg.egna || {}).length} + ${Object.keys(lg.kat).length - Object.keys(lg.egna || {}).length} utan företag</div>
     </div>
     <div id="lg-traff"></div>
     <div class="inv-sec open" style="margin-top:14px">
-      <div class="inv-sh" style="cursor:default"><span><b>Räknat i lagret</b></span><span id="lg-sum"></span></div>
+      <div class="inv-sh" style="cursor:default"><span><b>Inventerat lager</b></span><span id="lg-sum"></span></div>
       <div class="inv-rows" id="lg-list"></div>
     </div>
     <div class="inv-foot">LagerApp ${APP_VERSION} — utvecklad av Jesper Franzen</div>
@@ -2974,7 +2974,7 @@ function render() {
     <div class="header">
       <div class="header-top">
         <div>
-          <h1>📦 Lager v4.56</h1>
+          <h1>📦 Lager v4.57</h1>
           <div class="subtitle">${totalItems} artiklar${lowItems.length > 0 && viewMode === "dashboard" ? ` • ${lowItems.length} behöver beställas` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
