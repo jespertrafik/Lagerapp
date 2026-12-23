@@ -1,4 +1,4 @@
-<!-- v4.58 -->
+<!-- v4.59 -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Lager v4.58</title>
+  <title>Lager v4.59</title>
   <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGFnZXIiLCJzaG9ydF9uYW1lIjoiTGFnZXIiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBhMGEwYSIsInRoZW1lX2NvbG9yIjoiIzBhMGEwYSJ9">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -449,7 +449,7 @@ const firebaseConfig = {
   appId: "1:477506805829:web:a4e56c05c7972be952432c"
 };
 
-const APP_VERSION = "v4.58";
+const APP_VERSION = "v4.59";
 
 // Telegram-notiserna är borttagna 2026-12-10. Bot-token låg i klartext här och därmed på publika
 // nätet — allt i den här filen är läsbart för vem som helst. Token var redan återkallad (401).
@@ -1944,8 +1944,8 @@ function lgListHTML() {
           <label class="lg-lb" style="flex:1">Märke<input id="lg-e-marke" autocomplete="off" value="${invEsc(r.marke || "")}"></label>
         </div>
         <div style="display:flex;gap:6px">
-          <button class="inv-kl lg-add" style="flex:1" onclick="lgSpara('${invEsc(r.k)}')">Spara</button>
-          <button class="inv-rm" style="flex:0" onclick="lgEdit=null;lgPaintList()">Avbryt</button>
+          <button class="inv-kl lg-add" style="flex:2;white-space:nowrap" onclick="lgSpara('${invEsc(r.k)}')">Spara</button>
+          <button class="inv-rm" style="flex:1;white-space:nowrap" onclick="lgEdit=null;lgPaintList()">Avbryt</button>
         </div>
       </div>` : ""}
     </div>`).join("");
@@ -2973,7 +2973,7 @@ function render() {
     <div class="header">
       <div class="header-top">
         <div>
-          <h1>📦 Lager v4.58</h1>
+          <h1>📦 Lager v4.59</h1>
           <div class="subtitle">${totalItems} artiklar${lowItems.length > 0 && viewMode === "dashboard" ? ` • ${lowItems.length} behöver beställas` : ""}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
